@@ -28,6 +28,18 @@ CREATE TABLE IF NOT EXISTS scans (
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
   deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS duplex (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  upload_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  sheets INTEGER NOT NULL,
+  back_pages TEXT NOT NULL,     -- original page numbers, for the on-screen text
+  front_job TEXT NOT NULL,
+  back_job TEXT,
+  dismissed INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 """
@@ -41,6 +53,10 @@ def conn():
     # lightweight migration: remember final job states so history doesn't re-query CUPS
     if "final_state" not in [r[1] for r in c.execute("PRAGMA table_info(print_jobs)")]:
         c.execute("ALTER TABLE print_jobs ADD COLUMN final_state TEXT")
+    cols = [r[1] for r in c.execute("PRAGMA table_info(print_jobs)")]
+    for col in ("total", "seconds"):  # sheets in the job / how long it took (for estimates)
+        if col not in cols:
+            c.execute(f"ALTER TABLE print_jobs ADD COLUMN {col} INTEGER")
     try:
         yield c
         c.commit()

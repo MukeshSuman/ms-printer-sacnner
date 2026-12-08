@@ -7,6 +7,7 @@ async function call(url: string, init: RequestInit = {}) {
 
 export interface Upload { id: string; name: string; kind: string; pages: number }
 export interface Msg { level: "warn" | "error"; text: string; code?: string }
+export interface Progress { total: number; page: number; page_percent: number; percent: number; eta: number; late: boolean }
 export interface PrinterState { state: string; reasons: string[]; messages: Msg[]; ink: Record<string, number>; queue?: string }
 export interface Job { id: number; cups_job: string; title: string; color: number; copies: number; pages: string;
   state: string; created_at: string; upload_id: string; reprintable: boolean }
@@ -24,7 +25,7 @@ export const api = {
   },
   printer: (color: boolean) => call(`/api/print/printer?color=${color}`).then(j<PrinterState>),
   jobs: () => call("/api/print/jobs").then(j<Job[]>),
-  job: (id: string) => call(`/api/print/job/${id}`).then(j<{ state: string; printer: PrinterState }>),
+  job: (id: string) => call(`/api/print/job/${id}`).then(j<{ state: string; printer: PrinterState; progress: Progress }>),
   cancel: (id: string) => call(`/api/print/job/${id}`, { method: "DELETE" }).then(j<{ canceled: boolean }>),
   health: () => call("/healthz").then(j<{ ok: boolean; escl: string; queues: Record<string, boolean> }>),
   pageUrl: (id: string, n: number, gray: boolean) => `/api/print/${id}/page/${n}?gray=${gray}`,
@@ -70,3 +71,11 @@ export const auth = {
 export const session = (sid: string) => call(`/api/scan/session/${sid}`).then(j<Sess>);
 export const printScan = (id: number) => post(`/api/library/${id}/print`).then(j<Upload>);
 export const uploadMeta = (id: string) => call(`/api/print/${id}`).then(j<Upload>);
+
+export interface DuplexJob { id: number; title: string; sheets: number; back_pages: string; front_job: string; front_state: string }
+export const duplex = {
+  start: (uid: string, o: { color: boolean; pages: string; flip: string }) => post(`/api/print/${uid}/duplex`, o).then(j<{ id: number; job: string; sheets: number }>),
+  pending: () => call("/api/print/duplex").then(j<DuplexJob[]>),
+  back: (id: number) => post(`/api/print/duplex/${id}/back`).then(j<{ job: string }>),
+  dismiss: (id: number) => call(`/api/print/duplex/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
+};

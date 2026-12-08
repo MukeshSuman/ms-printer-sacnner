@@ -1,4 +1,5 @@
 import json
+import time
 import uuid
 from pathlib import Path
 
@@ -71,6 +72,81 @@ def jobs(limit: int = 20):
     return rows
 
 
+def _record(job: str, uid: str, title: str, color: bool, pages: str) -> None:
+    with conn() as c:
+        c.execute("INSERT INTO print_jobs(cups_job,upload_id,title,color,copies,pages,options,total)"
+                  " VALUES(?,?,?,?,1,?,?,?)", (job, uid, title, int(color), pages, '{"duplex": true}',
+                                               len(pages.split(","))))
+
+
+def _send(file: Path, color: bool, title: str) -> str:
+    try:
+        return cups.submit(file, color, 1, "", "auto", True, title)
+    except RuntimeError as e:
+        raise HTTPException(502, f"Print nahi ho paya: {e}")
+
+
+@router.get("/duplex")
+def duplex_pending():
+    """Manual duplex jobs whose back side has not been printed yet."""
+    with conn() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT * FROM duplex WHERE back_job IS NULL AND dismissed=0 ORDER BY id DESC LIMIT 5")]
+    out = []
+    for r in rows:
+        if (get_settings().data_path / "uploads" / r["upload_id"] / f"back-{r['id']}.pdf").exists():
+            r["front_state"] = cups.job_state(r["front_job"])
+            out.append(r)
+    return out
+
+
+@router.post("/duplex/{did}/back")
+def duplex_back(did: int):
+    with conn() as c:
+        r = c.execute("SELECT * FROM duplex WHERE id=? AND back_job IS NULL AND dismissed=0", (did,)).fetchone()
+    if not r:
+        raise HTTPException(404, "Ye duplex job ab pending nahi hai")
+    if cups.job_state(r["front_job"]) in ("pending", "processing"):
+        raise HTTPException(409, "Pehli side abhi print ho rahi hai, rukiye")
+    back = _dir(r["upload_id"]) / f"back-{did}.pdf"
+    if not back.exists():
+        raise HTTPException(404, "File expire ho gayi, dobara upload karein")
+    job = _send(back, bool(r["color"]), f"{r['title']} (back)")
+    with conn() as c:
+        c.execute("UPDATE duplex SET back_job=? WHERE id=?", (job, did))
+    _record(job, r["upload_id"], f"{r['title']} (back)", bool(r["color"]), r["back_pages"])
+    return {"job": job}
+
+
+@router.delete("/duplex/{did}")
+def duplex_dismiss(did: int):
+    with conn() as c:
+        c.execute("UPDATE duplex SET dismissed=1 WHERE id=?", (did,))
+    return {"ok": True}
+
+
+@router.post("/{uid}/duplex")
+def duplex_start(uid: str, color: bool = Form(False), pages: str = Form(""), flip: str = Form("book")):
+    """Print the front sides now; the back sides wait until the user has reloaded the paper."""
+    d = _dir(uid)
+    meta = json.loads((d / "meta.json").read_text())
+    tag = uuid.uuid4().hex[:8]
+    front, back = d / f"front-{tag}.pdf", d / f"back-{tag}.pdf"
+    try:
+        sel = pdf.parse_range(pages, meta["pages"])
+        pdf.duplex_split(d / "doc.pdf", sel, flip, front, back)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    job = _send(front, color, f"{meta['name']} (front)")
+    with conn() as c:
+        did = c.execute("INSERT INTO duplex(upload_id,title,color,sheets,back_pages,front_job) VALUES(?,?,?,?,?,?)",
+                        (uid, meta["name"], int(color), (len(sel) + 1) // 2,
+                         ",".join(map(str, sel[1::2])), job)).lastrowid
+    back.rename(d / f"back-{did}.pdf")
+    _record(job, uid, f"{meta['name']} (front)", color, ",".join(map(str, sel[0::2])))
+    return {"id": did, "job": job, "sheets": (len(sel) + 1) // 2}
+
+
 @router.get("/{uid}")
 def upload_meta(uid: str):
     d = _dir(uid)
@@ -110,10 +186,10 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
     except RuntimeError as e:
         raise HTTPException(502, f"Print nahi ho paya: {e}")
     with conn() as c:
-        c.execute("INSERT INTO print_jobs(cups_job,upload_id,title,color,copies,pages,options)"
-                  " VALUES(?,?,?,?,?,?,?)",
+        c.execute("INSERT INTO print_jobs(cups_job,upload_id,title,color,copies,pages,options,total)"
+                  " VALUES(?,?,?,?,?,?,?,?)",
                   (job, uid, meta["name"], int(color), copies, pages_arg,
-                   json.dumps({"orientation": orientation, "fit": fit})))
+                   json.dumps({"orientation": orientation, "fit": fit}), len(sel) * copies))
     return {"job": job, "sheets": len(sel) * copies}
 
 
@@ -123,10 +199,25 @@ def _own(job: str):
             raise HTTPException(404, "not an app job")
 
 
+def _per_page(color: bool) -> float:
+    """Seconds per sheet learned from this printer's finished jobs (default until we have some)."""
+    with conn() as c:
+        rows = c.execute("SELECT seconds*1.0/total FROM print_jobs WHERE color=? AND seconds>0 AND total>0"
+                         " ORDER BY id DESC LIMIT 8", (int(color),)).fetchall()
+    return sum(r[0] for r in rows) / len(rows) if rows else (35.0 if color else 20.0)
+
+
 @router.get("/job/{job}")
 def job_status(job: str):
     _own(job)
-    return {"job": job, "state": cups.job_state(job), "printer": cups.printer_state("COLOR" in job)}
+    color = "COLOR" in job
+    info = cups.job_info(job)
+    with conn() as c:
+        row = c.execute("SELECT id,total,seconds FROM print_jobs WHERE cups_job=? ORDER BY id DESC", (job,)).fetchone()
+        if info["state"] == "completed" and not row["seconds"] and info["finished"] > info["started"] > 0:
+            c.execute("UPDATE print_jobs SET seconds=? WHERE id=?", (info["finished"] - info["started"], row["id"]))
+    return {"job": job, "state": info["state"], "printer": cups.printer_state(color),
+            "progress": cups.progress(info, row["total"] or 1, _per_page(color), time.time())}
 
 
 @router.delete("/job/{job}")

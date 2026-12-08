@@ -119,3 +119,49 @@ def test_password_flow(tmp_path, monkeypatch):
     assert c.post("/api/auth/login", data={"password": "test-pass-1"}, headers=h).status_code == 429
     get_settings.cache_clear()
     auth._fails.clear()
+
+
+def _doc(path, sizes):
+    import pikepdf
+    d = pikepdf.new()
+    for w, h in sizes:
+        d.add_blank_page(page_size=(w, h))
+    d.save(path)
+
+
+def _rotations(path):
+    import pikepdf
+    with pikepdf.open(path) as d:
+        return [int(p.obj.get("/Rotate", 0)) for p in d.pages]
+
+
+@pytest.mark.parametrize("size,flip,front,back", [
+    ((595, 842), "book", 0, 0),          # portrait, long edge
+    ((595, 842), "calendar", 0, 180),    # portrait, short edge
+    ((842, 595), "book", 270, 90),       # landscape read like a book = short edge
+    ((842, 595), "calendar", 270, 270),  # landscape flipped upwards = long edge
+])
+def test_duplex_split(tmp_path, size, flip, front, back):
+    _doc(tmp_path / "d.pdf", [size] * 5)
+    pdf.duplex_split(tmp_path / "d.pdf", [1, 2, 3, 4, 5], flip, tmp_path / "f.pdf", tmp_path / "b.pdf")
+    assert _rotations(tmp_path / "f.pdf") == [front] * 3
+    assert _rotations(tmp_path / "b.pdf") == [back] * 2
+
+
+def test_duplex_needs_two_pages(tmp_path):
+    _doc(tmp_path / "d.pdf", [(595, 842)])
+    with pytest.raises(ValueError):
+        pdf.duplex_split(tmp_path / "d.pdf", [1], "book", tmp_path / "f.pdf", tmp_path / "b.pdf")
+
+
+def test_job_progress():
+    info = cups.parse_job("""job-state (enum) = processing
+        job-media-sheets-completed (integer) = 2
+        job-media-progress (integer) = 99
+        time-at-processing (integer) = 1000""")
+    p = cups.progress(info, 4, 20, 1030)  # 30 s of 80: ignores the misleading 99 % from CUPS
+    assert (p["page"], p["page_percent"], p["percent"], p["eta"], p["late"]) == (2, 50, 37, 50, False)
+    over = cups.progress(info, 2, 20, 9999)
+    assert (over["page"], over["percent"], over["eta"], over["late"]) == (2, 97, 0, True)
+    assert cups.progress({**info, "state": "pending"}, 2, 20, 1030)["percent"] == 0
+    assert cups.progress({**info, "state": "completed"}, 4, 20, 0)["percent"] == 100

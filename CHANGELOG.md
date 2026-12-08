@@ -20,3 +20,6 @@
 - Docker image + compose (non-root, read-only), mock eSCL server, scanner watchdog, docs, README, LICENSE, CI.
 - Deployed on the home server. Host tuning: unused SANE backends off (discovery ~10 s -> ~2.7 s),
   AirSane hotplug off, access log on.
+- Manual both-sides printing: sheet preview with page turn, book/calendar binding, portrait and
+  landscape handled by the app, reload instructions, pending back side survives a reload.
+- Print progress: estimated total and current-page bars with percent, time left, and a calm note when the printer pauses.

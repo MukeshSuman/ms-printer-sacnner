@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import img2pdf
+import pikepdf
 from PIL import Image, ImageOps
 
 MAGIC = {b"%PDF-": "pdf", b"\xff\xd8\xff": "jpg", b"\x89PNG\r\n\x1a\n": "png"}
@@ -63,3 +64,46 @@ def parse_range(text: str, total: int) -> list[int]:
             raise ValueError(f"range '{part}' outside 1-{total}")
         pages += range(lo, hi + 1)
     return sorted(set(pages))
+
+
+def rotate_back_needed(landscape: bool, flip: str) -> bool:
+    """Back pages need 180 degrees when the binding is on the paper's SHORT edge.
+
+    flip is how the reader turns the page: 'book' (sideways) or 'calendar' (upwards).
+    Portrait + calendar and landscape + book are both short-edge bindings.
+    """
+    return landscape == (flip == "book")
+
+
+def is_landscape(page: pikepdf.Page) -> bool:
+    x0, y0, x1, y1 = (float(v) for v in page.mediabox)
+    w, h = x1 - x0, y1 - y0
+    if int(page.obj.get("/Rotate", 0)) % 180:
+        w, h = h, w
+    return w > h
+
+
+def duplex_split(src: Path, pages: list[int], flip: str, front: Path, back: Path) -> None:
+    """Split the selected pages into a front-side PDF and a back-side PDF for manual duplex.
+
+    Every page is normalised to portrait here (landscape: its top goes to the paper's left edge),
+    so CUPS never auto-rotates differently between the two passes. The paper is then reloaded
+    the same way every time; the binding choice is handled by rotating the back pages.
+    """
+    if flip not in ("book", "calendar"):
+        raise ValueError("bad flip")
+    if len(pages) < 2:
+        raise ValueError("duplex needs at least 2 pages")
+    with pikepdf.open(src) as doc:
+        for dest, selected, is_back in ((front, pages[0::2], False), (back, pages[1::2], True)):
+            out = pikepdf.new()
+            for n in selected:
+                out.pages.append(doc.pages[n - 1])
+                page = out.pages[-1]
+                landscape = is_landscape(page)
+                turn = 270 if landscape else 0
+                if is_back and rotate_back_needed(landscape, flip):
+                    turn += 180
+                # always write it: /Rotate may be inherited and pikepdf resolves that for us
+                page.rotate(turn % 360, relative=True)
+            out.save(dest)

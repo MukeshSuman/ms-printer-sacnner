@@ -54,16 +54,52 @@ def submit(file: Path, color: bool, copies: int, pages: str, orientation: str,
     return m.group(1)
 
 
-def job_state(job_id: str) -> str:
-    """pending / processing / completed / canceled / aborted / unknown (via IPP Get-Job-Attributes)."""
+STATES = {"completed": "completed", "canceled": "canceled", "aborted": "aborted",
+          "pending": "pending", "pending-held": "pending", "processing": "processing",
+          "processing-stopped": "processing"}
+
+
+def parse_job(out: str) -> dict:
+    """ipptool -tv output of Get-Job-Attributes -> state + the progress counters."""
+    def num(name: str) -> int:
+        m = re.search(rf"{name} \(integer\) = (\d+)", out)
+        return int(m.group(1)) if m else 0
+
+    m = re.search(r"job-state \(enum\) = (\S+)", out)
+    return {"state": STATES.get(m.group(1) if m else "", "unknown"),
+            "sheets": num("job-media-sheets-completed"),  # page the filter is working on
+            "page_percent": min(num("job-media-progress"), 100),
+            "started": num("time-at-processing"), "finished": num("time-at-completed")}
+
+
+def job_info(job_id: str) -> dict:
     s = get_settings()
     queue, _, num = job_id.rpartition("-")
     _, out = _run(["ipptool", "-tv", "-d", f"job={num}", f"ipp://{s.cups_host}/printers/{queue}",
                    str(Path(__file__).parents[1] / "ipp" / "get-job.test")])
-    m = re.search(r"job-state \(enum\) = (\S+)", out)
-    return {"completed": "completed", "canceled": "canceled", "aborted": "aborted",
-            "pending": "pending", "pending-held": "pending", "processing": "processing",
-            "processing-stopped": "processing"}.get(m.group(1) if m else "", "unknown")
+    return parse_job(out)
+
+
+def job_state(job_id: str) -> str:
+    """pending / processing / completed / canceled / aborted / unknown."""
+    return job_info(job_id)["state"]
+
+
+def progress(info: dict, total: int, per_page: float, now: float) -> dict:
+    """ESTIMATED progress from elapsed time and this printer's usual speed.
+
+    Do not use CUPS' job-media-progress / sheets-completed here: they describe data being sent to
+    the printer, which finishes seconds into the job while the paper takes much longer (measured).
+    """
+    total = max(total, 1)
+    if info["state"] == "completed":
+        return {"total": total, "page": total, "page_percent": 100, "percent": 100, "eta": 0, "late": False}
+    expected = per_page * total
+    elapsed = max(0.0, now - info["started"]) if info["state"] == "processing" and info["started"] else 0.0
+    done = min(elapsed / per_page, total - 0.05)  # never claims "finished" by itself
+    return {"total": total, "page": int(done) + 1, "page_percent": int(done % 1 * 100),
+            "percent": int(done / total * 100), "eta": int(max(expected - elapsed, 0)),
+            "late": elapsed > expected * 1.3 + 10}
 
 
 def cancel(job_id: str) -> bool:

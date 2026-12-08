@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, Job, PrinterState, Upload } from "./api";
+import { api, duplex, Job, PrinterState, Upload } from "./api";
+import { Flip, parseRange, PendingBacks, SheetPreview } from "./Duplex";
 import { useT } from "./i18n";
+import JobProgress from "./Progress";
 import { Seg } from "./ui";
 
 const DONE = ["completed", "canceled", "aborted"];
@@ -20,6 +22,9 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [printer, setPrinter] = useState<PrinterState | null>(null);
   const [history, setHistory] = useState<Job[]>([]);
   const [sel, setSel] = useState(1);
+  const [both, setBoth] = useState(false);
+  const [flip, setFlip] = useState<Flip>("book");
+  const [dxRefresh, setDxRefresh] = useState(0);
   const file = useRef<HTMLInputElement>(null);
 
   const loadHistory = useCallback(() => api.jobs().then(setHistory).catch(() => {}), []);
@@ -29,18 +34,11 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   // a document handed over from Library / Scan ("print this")
   useEffect(() => { if (incoming) { setDoc(incoming); setPages(""); setSel(1); setActive(null); setErr(""); } }, [incoming]);
 
-  // live job status: poll every 2 s until it finishes
+  // after a reload, pick up a job that is still printing
   useEffect(() => {
-    if (!active) return;
-    const i = setInterval(async () => {
-      try {
-        const r = await api.job(active);
-        setJobState(r.state); setPrinter(r.printer);
-        if (DONE.includes(r.state)) { clearInterval(i); loadHistory(); }
-      } catch { /* keep polling */ }
-    }, 2000);
-    return () => clearInterval(i);
-  }, [active, loadHistory]);
+    const live = history[0];
+    if (!active && live && ["pending", "processing"].includes(live.state)) { setActive(live.cups_job); setJobState(live.state); }
+  }, [history]); // eslint-disable-line
 
   async function pick(f?: File) {
     if (!f) return;
@@ -53,8 +51,9 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
     if (!doc) return;
     setErr(""); setBusy(true);
     try {
-      const r = await api.submit(doc.id, { color, copies, pages, orientation: orient, fit });
-      setActive(r.job); setJobState("pending");
+      const r = both && doc.pages > 1 ? await duplex.start(doc.id, { color, pages, flip })
+        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit });
+      setActive(r.job); setJobState("pending"); setDxRefresh((n) => n + 1);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
@@ -76,6 +75,10 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
         </div>
       ))}
 
+      {active && <JobProgress job={active} onState={setJobState} onPrinter={setPrinter} onFinish={() => { loadHistory(); setDxRefresh((n) => n + 1); }} />}
+
+      <PendingBacks refresh={dxRefresh} onSent={(job) => { setActive(job); setJobState("pending"); loadHistory(); }} />
+
       {!doc ? (
         <button onClick={() => file.current?.click()} disabled={busy}
           className="card flex w-full flex-col items-center gap-2 border-2 border-dashed py-14 text-slate-500">
@@ -90,6 +93,9 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
                 <div className="text-sm text-slate-500">{doc.pages} {t("pagesTotal")}</div></div>
               <button className="btn btn-ghost !py-2 text-sm" onClick={() => file.current?.click()}>{t("newFile")}</button>
             </div>
+            {both && doc.pages > 1 ? (
+              <SheetPreview docId={doc.id} pages={parseRange(pages, doc.pages)} gray={!color} flip={flip} setFlip={setFlip} />
+            ) : (<>
             <div className="overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-slate-800">
               <img key={`${doc.id}${sel}${color}`} src={api.pageUrl(doc.id, sel, !color)} alt={t("preview")}
                 className="mx-auto max-h-[50vh] rounded shadow" />
@@ -102,41 +108,45 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
                 ))}
               </div>
             )}
+            </>)}
           </section>
 
           <div className="space-y-4">
           <section className="card space-y-4">
             <Seg v={color ? "c" : "b"} set={(k) => setColor(k === "c")} opts={[["b", `⚫ ${t("bw")}`], ["c", `🌈 ${t("color")}`]]} />
             {color && <p className="text-xs text-slate-500">{t("confirmColor")}</p>}
-            <div className="grid grid-cols-2 gap-3">
+            {doc.pages > 1 && (
+              <label className="flex items-center justify-between rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
+                <span>↔️ {t("dxBoth")}<span className="block text-xs font-normal text-slate-500">{t("dxBothHint")}</span></span>
+                <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} className="h-6 w-6 accent-indigo-600" />
+              </label>
+            )}
+            <div className={`grid gap-3 ${both && doc.pages > 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+              {!(both && doc.pages > 1) && (
               <label className="block text-sm font-semibold">{t("copies")}
                 <div className="mt-1 flex items-center overflow-hidden rounded-xl bg-slate-200 dark:bg-slate-800">
                   <button className="px-4 py-3 text-xl" onClick={() => setCopies(Math.max(1, copies - 1))}>−</button>
                   <b className="flex-1 text-center">{copies}</b>
                   <button className="px-4 py-3 text-xl" onClick={() => setCopies(Math.min(50, copies + 1))}>+</button>
                 </div></label>
+              )}
               <label className="block text-sm font-semibold">{t("pages")}
                 <input value={pages} onChange={(e) => setPages(e.target.value)} placeholder="1-3,5" inputMode="numeric"
                   className="mt-1 w-full rounded-xl bg-slate-200 px-3 py-3 dark:bg-slate-800" /></label>
             </div>
             <p className="-mt-2 text-xs text-slate-500">{t("pagesHint")}</p>
+            {both && doc.pages > 1 ? <p className="text-xs text-slate-500">{t("dxOneSet")}</p> : (<>
             <div><div className="mb-1 text-sm font-semibold">{t("orientation")}</div>
               <Seg v={orient} set={setOrient} opts={[["auto", t("auto")], ["portrait", t("portrait")], ["landscape", t("landscape")]]} /></div>
             <label className="flex items-center justify-between font-semibold">{t("fit")}
               <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} className="h-6 w-6 accent-indigo-600" /></label>
+            </>)}
           </section>
 
           {err && <div className="card !bg-red-50 text-red-700 dark:!bg-red-950 dark:text-red-300">⚠️ {err}</div>}
 
-          {active && (
-            <div className="card flex items-center justify-between gap-2">
-              <div><div className="text-sm text-slate-500">{active}</div>
-                <b>{running && "⏳ "}{t(jobState as never)}</b></div>
-              {running && <button className="btn btn-ghost !py-2" onClick={() => api.cancel(active)}>{t("cancel")}</button>}
-            </div>
-          )}
-          <button className="btn btn-primary w-full text-lg" disabled={busy || running} onClick={go}>
-            🖨️ {busy ? t("printing") : t("printNow")}
+          <button className="btn btn-primary w-full text-lg" disabled={busy || running || (both && doc.pages > 1 && parseRange(pages, doc.pages).length < 2)} onClick={go}>
+            🖨️ {busy ? t("printing") : both && doc.pages > 1 ? t("dxPrintFront") : t("printNow")}
           </button>
           </div>
         </div>

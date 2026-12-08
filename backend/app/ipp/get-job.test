@@ -6,5 +6,5 @@
 	ATTR language attributes-natural-language en
 	ATTR uri printer-uri $uri
 	ATTR integer job-id $job
-	ATTR keyword requested-attributes job-state,job-state-reasons
+	ATTR keyword requested-attributes job-state,job-state-reasons,job-media-sheets-completed,job-media-progress,time-at-processing,time-at-completed
 }
