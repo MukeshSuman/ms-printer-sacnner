@@ -7,9 +7,22 @@ services:
     container_name: printhub
     restart: unless-stopped
     network_mode: host            # reaches host CUPS (localhost:631) and AirSane (localhost:8090)
-    env_file: .env
+    # Values come from a .env file next to this file (CLI) or from the stack's
+    # "Environment variables" (Portainer). Every one has a default.
     environment:
       DATA_DIR: /data
+      APP_PORT: "${APP_PORT:-8088}"
+      APP_BASE_URL: "${APP_BASE_URL:-}"
+      CUPS_HOST: "${CUPS_HOST:-localhost:631}"
+      PRINT_QUEUE_BW: "${PRINT_QUEUE_BW:-G3010_BW}"
+      PRINT_QUEUE_COLOR: "${PRINT_QUEUE_COLOR:-G3010_COLOR}"
+      ESCL_BASE_URL: "${ESCL_BASE_URL:-http://localhost:8090/eSCL}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-50}"
+      UPLOAD_RETENTION_HOURS: "${UPLOAD_RETENTION_HOURS:-24}"
+      APP_AUTH_MODE: "${APP_AUTH_MODE:-password}"
+      APP_PASSWORD: "${APP_PASSWORD:-}"
+      SESSION_DAYS: "${SESSION_DAYS:-30}"
+      TZ: "${TZ:-Asia/Kolkata}"
     user: "${PUID:-1000}:${PGID:-100}"
     read_only: true
     tmpfs: [/tmp]
