@@ -1,0 +1,48 @@
+"""Tiny SQLite layer (stdlib): print history + scan library metadata."""
+import sqlite3
+from contextlib import contextmanager
+
+from ..config import get_settings
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS print_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cups_job TEXT NOT NULL,
+  upload_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  copies INTEGER NOT NULL,
+  pages TEXT NOT NULL DEFAULT '',
+  options TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS scans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  path TEXT NOT NULL,          -- relative to DATA_DIR
+  fmt TEXT NOT NULL,           -- pdf | jpg | png | zip
+  pages INTEGER NOT NULL,
+  dpi INTEGER NOT NULL,
+  mode TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+"""
+
+
+@contextmanager
+def conn():
+    c = sqlite3.connect(get_settings().data_path / "db" / "printhub.sqlite")
+    c.row_factory = sqlite3.Row
+    c.executescript(SCHEMA)
+    # lightweight migration: remember final job states so history doesn't re-query CUPS
+    if "final_state" not in [r[1] for r in c.execute("PRAGMA table_info(print_jobs)")]:
+        c.execute("ALTER TABLE print_jobs ADD COLUMN final_state TEXT")
+    try:
+        yield c
+        c.commit()
+    finally:
+        c.close()

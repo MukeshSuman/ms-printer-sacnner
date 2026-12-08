@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+httpx
+img2pdf
+Pillow
+pikepdf
+bcrypt

@@ -1,0 +1,54 @@
+import asyncio
+import shutil
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from . import auth
+from .api import health, library, printing, scanning
+from .config import ROOT, get_settings
+
+
+async def cleaner():
+    """Delete temp print uploads older than UPLOAD_RETENTION_HOURS (not scans)."""
+    while True:
+        s = get_settings()
+        cutoff = time.time() - s.upload_retention_hours * 3600
+        for d in (s.data_path / "uploads").iterdir():
+            if d.is_dir() and d.stat().st_mtime < cutoff:
+                shutil.rmtree(d, ignore_errors=True)
+        for d in (s.data_path / "sessions").glob("*"):  # abandoned scan sessions
+            if d.is_dir() and d.stat().st_mtime < time.time() - 24 * 3600:
+                shutil.rmtree(d, ignore_errors=True)
+        await asyncio.sleep(3600)
+
+
+@asynccontextmanager
+async def lifespan(_):
+    get_settings()
+    t = asyncio.create_task(cleaner())
+    yield
+    t.cancel()
+
+
+app = FastAPI(title="PrintHub", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.middleware("http")(auth.guard)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.include_router(auth.router)
+app.include_router(health.router)
+app.include_router(printing.router)
+app.include_router(scanning.router)
+app.include_router(library.router)
+
+DIST = ROOT / "frontend" / "dist"
+if DIST.is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}")
+    def spa(path: str):
+        f = (DIST / path).resolve()
+        return FileResponse(f if f.is_file() and DIST in f.parents else DIST / "index.html")

@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@custom-variant dark (@media (prefers-color-scheme: dark));
+body { @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100; -webkit-tap-highlight-color: transparent; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-95 disabled:opacity-40 disabled:active:scale-100; }
+.btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-500; }
+.btn-ghost { @apply bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-100; }
+.card { @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800; }

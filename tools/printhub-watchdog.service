@@ -1,0 +1,7 @@
+[Unit]
+Description=PrintHub scanner watchdog
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/printhub-watchdog
+ExecStart=/usr/local/bin/printhub-scanner-watchdog

@@ -1,0 +1,22 @@
+# Changelog
+
+## 2026-12-06 — first working version (milestones 1, 2, 3, 4)
+- Skeleton: FastAPI backend (config via .env), `/healthz`, React+Vite+TS+Tailwind frontend served by FastAPI.
+- Print: upload PDF/JPG/PNG (magic-byte check), true preview (grayscale for B&W), B&W/Colour queues,
+  copies, page range, orientation, fit-to-page, live job status, friendly printer messages, cancel, history, re-print.
+- Scan: capabilities read from the scanner, quick preview, crop, multi-page sessions (rotate/reorder/remove),
+  PDF (original/balanced/small) / JPEG / PNG(+ZIP), 503 retry/backoff, one-scanner lock.
+- Library: search, open, download, rename, soft delete to `data/trash` + restore.
+- UI: mobile-first, English + Hindi, dark/light by system.
+- Tests: `cd backend && .venv/bin/python -m pytest`.
+- Not done yet: PWA, password mode, Dockerfile/compose, docs/, CI, README, LICENSE.
+
+## 2026-12-08
+- Quick preview now uses the selected colour mode (was always grayscale).
+- Scan: retry once with a new job when the scanner returns no document (404).
+- Password mode (bcrypt, server-side sessions, rate limit, CSRF header), first-visit setup screen.
+- Settings screen, scan presets, "save & print", print from Library, scan pages survive a reload,
+  tablet/desktop layout, PWA manifest, print history caches final job states.
+- Docker image + compose (non-root, read-only), mock eSCL server, scanner watchdog, docs, README, LICENSE, CI.
+- Deployed on the home server. Host tuning: unused SANE backends off (discovery ~10 s -> ~2.7 s),
+  AirSane hotplug off, access log on.

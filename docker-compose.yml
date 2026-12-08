@@ -1,0 +1,23 @@
+services:
+  printhub:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: printhub:latest
+    container_name: printhub
+    restart: unless-stopped
+    network_mode: host            # reaches host CUPS (localhost:631) and AirSane (localhost:8090)
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    user: "${PUID:-1000}:${PGID:-100}"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "${DATA_HOST_DIR:-./data}:/data"
+      - "${SCANS_HOST_DIR:-./data/scans}:/data/scans"   # point at a file share to browse scans
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }

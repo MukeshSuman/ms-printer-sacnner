@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+LOCAL*ENV*
+data
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+test.pdf
+*.md
