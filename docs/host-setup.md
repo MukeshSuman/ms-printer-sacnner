@@ -23,3 +23,10 @@ Recommended (back up each file first):
 ## Optional watchdog
 If AirSane sometimes stops listing the scanner, install `tools/scanner-watchdog.sh` with its
 service and timer from `tools/`.
+
+## Scanner resets connections from other computers
+AirSane's `allow local on *` rule only knows the addresses present when it was loaded. If clients get
+"connection reset" while `curl http://127.0.0.1:8090/eSCL/ScannerStatus` works on the host, add your LAN
+to `/etc/airsane/access.conf` (for example `allow 192.168.1.0/24`) and restart `airsaned`. Set
+`ESCL_STATUS_URL=http://<host-ip>:8090/eSCL/ScannerStatus` in `/etc/default/printhub-watchdog` so the
+watchdog notices this case too.

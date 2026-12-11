@@ -40,6 +40,14 @@ CREATE TABLE IF NOT EXISTS duplex (
   dismissed INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  hash TEXT NOT NULL UNIQUE,    -- SHA-256 of the token; the token itself is never stored
+  scopes TEXT NOT NULL,         -- "print", "scan" or "print,scan"
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  last_used TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 """

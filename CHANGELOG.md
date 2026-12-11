@@ -1,5 +1,13 @@
 # Changelog
 
+## Share to PrintHub
+- The installed app accepts PDF/JPG/PNG from the Android share sheet and desktop "Open with"; it opens the preview, nothing prints by itself.
+
+## AI access
+- Access tokens (Settings → AI access) with separate print and scan permissions.
+- MCP server at `/mcp` and a curl-friendly API at `/agent`; see `docs/ai-access.md`.
+- `AGENT_MAX_SHEETS` limits one AI print job (default 20).
+
 ## 2026-12-06 — first working version (milestones 1, 2, 3, 4)
 - Skeleton: FastAPI backend (config via .env), `/healthz`, React+Vite+TS+Tailwind frontend served by FastAPI.
 - Print: upload PDF/JPG/PNG (magic-byte check), true preview (grayscale for B&W), B&W/Colour queues,

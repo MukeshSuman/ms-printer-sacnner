@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Agents from "./Agents";
 import { auth, AuthState, Info } from "./api";
 import { useT } from "./i18n";
 import { bytes, Err, Seg } from "./ui";
@@ -55,6 +56,7 @@ export default function Settings({ state }: { state: AuthState }) {
           <button className="btn btn-ghost text-sm" onClick={() => out(true)}>{t("logoutAll")}</button>
         </div>}
       </section>
+      <Agents />
     </div>
   );
 }

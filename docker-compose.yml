@@ -22,6 +22,7 @@ services:
       APP_AUTH_MODE: "${APP_AUTH_MODE:-password}"
       APP_PASSWORD: "${APP_PASSWORD:-}"
       SESSION_DAYS: "${SESSION_DAYS:-30}"
+      AGENT_MAX_SHEETS: "${AGENT_MAX_SHEETS:-20}"
       TZ: "${TZ:-Asia/Kolkata}"
     user: "${PUID:-1000}:${PGID:-100}"
     read_only: true

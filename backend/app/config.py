@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     app_auth_mode: str = "none"
     app_password: str = ""
     session_days: int = 30
+    agent_max_sheets: int = 20  # most sheets one AI/token print job may use
     tz: str = "Asia/Kolkata"
 
     @property

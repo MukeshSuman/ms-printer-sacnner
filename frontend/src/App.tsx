@@ -6,6 +6,8 @@ import Login from "./Login";
 import Print from "./Print";
 import Scan from "./Scan";
 import Settings from "./Settings";
+import { Err } from "./ui";
+import { onOpenWith, takeShared } from "./shared";
 
 type Tab = "print" | "scan" | "library" | "settings";
 const ICON: Record<Tab, string> = { print: "🖨️", scan: "📷", library: "🗂️", settings: "⚙️" };
@@ -32,6 +34,16 @@ export default function App() {
 
   const toPrint = (u: Upload) => { setIncoming(u); setTab("print"); };
   const locked = state?.enabled && !state.authed;
+
+  // a file from the phone's share sheet / "Open with": upload it (after login) and show the preview
+  const [opened, setOpened] = useState<File | null>(null);
+  const [openErr, setOpenErr] = useState("");
+  useEffect(() => { onOpenWith(setOpened); takeShared().then((f) => f && setOpened(f)); }, []);
+  useEffect(() => {
+    if (!opened || !state || locked) return;
+    setOpened(null); setOpenErr("");
+    api.upload(opened).then(toPrint).catch((e) => setOpenErr(e.message));
+  }, [opened, state, locked]); // eslint-disable-line
   const status = health?.ok ? t("ok") : health?.escl === "unreachable" ? `${t("scanner")} ✕` : "…";
 
   return (
@@ -49,7 +61,7 @@ export default function App() {
       <main className="flex-1 space-y-4 px-4 pb-28">
         {!state ? <div className="card text-center">…</div> : locked ? <Login setup={state.needs_setup} onDone={loadAuth} /> : (
           <>
-            <div hidden={tab !== "print"} className="space-y-4"><Print incoming={incoming} /></div>
+            <div hidden={tab !== "print"} className="space-y-4"><Err text={openErr} /><Print incoming={incoming} /></div>
             <div hidden={tab !== "scan"}><Scan onSaved={() => setVer((v) => v + 1)} onPrint={toPrint} /></div>
             {tab === "library" && <div className="space-y-4"><Library version={ver} onPrint={toPrint} /></div>}
             {tab === "settings" && <Settings state={state} />}

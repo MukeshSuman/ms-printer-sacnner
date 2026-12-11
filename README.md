@@ -46,3 +46,6 @@ cd ../frontend && npm install && npm run dev
 Set `DATA_DIR=./data` in `.env`. No scanner? See `tools/mock_escl.py`.
 
 Problems: [docs/troubleshooting.md](docs/troubleshooting.md). License: MIT.
+
+## AI assistants
+Claude and other assistants can print and scan with an access token: see [docs/ai-access.md](docs/ai-access.md).

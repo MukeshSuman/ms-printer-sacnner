@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 const dict = {
   en: {
-    print: "Print", scan: "Scan", library: "Library", chooseFile: "Choose PDF / photo",
-    drop: "Tap to choose a file (PDF, JPG, PNG)", bw: "Black & White", color: "Colour",
+    print: "Print", scan: "Scan", library: "Library", chooseFile: "PDF file", chooseFileHint: "From your files", choosePhoto: "Photo", choosePhotoHint: "JPG or PNG, gallery or camera",
+    bw: "Black & White", color: "Colour",
     copies: "Copies", pages: "Pages", pagesHint: "e.g. 1-3,5 (blank = all)",
     orientation: "Orientation", auto: "Auto", portrait: "Portrait", landscape: "Landscape",
     fit: "Fit to page", printNow: "Print", printing: "Sending…", cancel: "Cancel job",
@@ -32,7 +32,8 @@ const dict = {
     storage: "Storage", savedScans: "Saved scans", inTrash: "In trash", diskFree: "Disk free", keep: "Data keeping",
     keepScans: "Scans are kept until you delete them (then they stay in Trash).", keepUploads: "Print uploads are removed after (hours)",
     keepLogin: "Login stays valid for (days)", language: "Language", install: "Add to phone",
-    installHint: "Open this page on your phone and choose “Add to Home Screen” in the browser menu.", passwordOff: "Password login is off (APP_AUTH_MODE=none).",
+    installHint: "Open this page on your phone and choose “Add to Home Screen” / “Install app” in the browser menu. On Android, PrintHub then appears when you share a PDF or photo (needs the https address).", passwordOff: "Password login is off (APP_AUTH_MODE=none).",
+    aiAccess: "AI access", aiHint: "Create a token and paste the text into Claude (or another assistant) so it can print and scan for you. Anyone with the token can do the same, so revoke it when not needed.", tokenName: "Name", allowPrint: "Print", allowScan: "Scan", createToken: "Create token", tokenOnce: "Copy this now. It is shown only once.", copyText: "Copy text", copied: "Copied", hide: "Hide", revoke: "Revoke", lastUsed: "last used",
     scanOpts: "Scan settings", dpi: "Quality (DPI)", mode: "Colour mode", gray: "Grayscale", rgb: "Colour",
     area: "Area", full: "Full glass", a4: "A4", crop: "Crop", previewScan: "Quick preview", scanPage: "Scan page",
     scanNext: "Scan next page", scanning: "Scanning… (up to 30 s)", pagesScanned: "Scanned pages",
@@ -44,8 +45,8 @@ const dict = {
     empty: "Nothing here yet", discard: "Start over", open: "Open", cropSet: "Crop set", clearCrop: "Clear crop",
   },
   hi: {
-    print: "प्रिंट", scan: "स्कैन", library: "लाइब्रेरी", chooseFile: "PDF / फ़ोटो चुनें",
-    drop: "फ़ाइल चुनने के लिए टैप करें (PDF, JPG, PNG)", bw: "ब्लैक एंड व्हाइट", color: "रंगीन",
+    print: "प्रिंट", scan: "स्कैन", library: "लाइब्रेरी", chooseFile: "PDF फ़ाइल", chooseFileHint: "फ़ाइल/डॉक्यूमेंट से", choosePhoto: "फ़ोटो", choosePhotoHint: "JPG या PNG, गैलरी या कैमरा",
+    bw: "ब्लैक एंड व्हाइट", color: "रंगीन",
     copies: "कॉपी", pages: "पेज", pagesHint: "जैसे 1-3,5 (खाली = सभी)",
     orientation: "दिशा", auto: "ऑटो", portrait: "खड़ा", landscape: "आड़ा",
     fit: "पेज में फ़िट करें", printNow: "प्रिंट करें", printing: "भेज रहे हैं…", cancel: "जॉब रद्द करें",
@@ -74,7 +75,8 @@ const dict = {
     storage: "स्टोरेज", savedScans: "सेव स्कैन", inTrash: "कचरे में", diskFree: "खाली जगह", keep: "डेटा कब तक रहेगा",
     keepScans: "स्कैन तब तक रहते हैं जब तक आप न हटाएँ (हटाने पर कचरे में रहते हैं)।", keepUploads: "प्रिंट के लिए डाली फ़ाइलें हटती हैं (घंटे बाद)",
     keepLogin: "लॉगिन चलता है (दिन)", language: "भाषा", install: "फ़ोन में जोड़ें",
-    installHint: "फ़ोन में यह पेज खोलें और ब्राउज़र मेनू से “होम स्क्रीन में जोड़ें” चुनें।", passwordOff: "पासवर्ड लॉगिन बंद है (APP_AUTH_MODE=none)।",
+    installHint: "फ़ोन में यह पेज खोलें और ब्राउज़र मेनू से “होम स्क्रीन में जोड़ें” / “ऐप इंस्टॉल करें” चुनें। Android पर फिर किसी PDF या फ़ोटो को share करने पर PrintHub दिखेगा (https वाला पता चाहिए)।", passwordOff: "पासवर्ड लॉगिन बंद है (APP_AUTH_MODE=none)।",
+    aiAccess: "AI से चलाएँ", aiHint: "Token बनाएँ और नीचे का पूरा text Claude (या किसी और assistant) को दें, ताकि वह आपके लिए प्रिंट और स्कैन कर सके। Token जिसके पास होगा वह यह कर सकेगा, इसलिए ज़रूरत न हो तो बंद कर दें।", tokenName: "नाम", allowPrint: "प्रिंट", allowScan: "स्कैन", createToken: "Token बनाएँ", tokenOnce: "अभी कॉपी कर लें। यह सिर्फ़ एक बार दिखेगा।", copyText: "Text कॉपी करें", copied: "कॉपी हो गया", hide: "छिपाएँ", revoke: "बंद करें", lastUsed: "आखिरी बार",
     scanOpts: "स्कैन सेटिंग", dpi: "क्वालिटी (DPI)", mode: "रंग मोड", gray: "ग्रे", rgb: "रंगीन",
     area: "क्षेत्र", full: "पूरा काँच", a4: "A4", crop: "क्रॉप", previewScan: "झटपट प्रीव्यू", scanPage: "पेज स्कैन करें",
     scanNext: "अगला पेज स्कैन करें", scanning: "स्कैन हो रहा है… (30 सेकंड तक)", pagesScanned: "स्कैन किए पेज",

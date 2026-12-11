@@ -26,6 +26,7 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [flip, setFlip] = useState<Flip>("book");
   const [dxRefresh, setDxRefresh] = useState(0);
   const file = useRef<HTMLInputElement>(null);
+  const photo = useRef<HTMLInputElement>(null);
 
   const loadHistory = useCallback(() => api.jobs().then(setHistory).catch(() => {}), []);
   useEffect(() => { loadHistory(); }, [loadHistory]);
@@ -66,8 +67,11 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const running = !!active && !DONE.includes(jobState);
   return (
     <>
-      <input ref={file} type="file" hidden accept="application/pdf,image/jpeg,image/png"
-        onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      {/* two inputs on purpose: if images are accepted too, Android opens camera/gallery instead of Files */}
+      {([[file, "application/pdf,.pdf"], [photo, "image/jpeg,image/png"]] as const).map(([ref, accept]) => (
+        <input key={accept} ref={ref} type="file" hidden accept={accept}
+          onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      ))}
 
       {printer?.messages.map((m) => (
         <div key={m.code} className={`card font-semibold ${m.level === "error" ? "!bg-red-50 text-red-700 dark:!bg-red-950 dark:text-red-300" : "!bg-amber-50 text-amber-800 dark:!bg-amber-950 dark:text-amber-300"}`}>
@@ -80,18 +84,22 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
       <PendingBacks refresh={dxRefresh} onSent={(job) => { setActive(job); setJobState("pending"); loadHistory(); }} />
 
       {!doc ? (
-        <button onClick={() => file.current?.click()} disabled={busy}
-          className="card flex w-full flex-col items-center gap-2 border-2 border-dashed py-14 text-slate-500">
-          <span className="text-5xl">📄</span><b className="text-lg">{t("chooseFile")}</b>
-          <span className="text-sm">{busy ? "…" : t("drop")}</span>
-        </button>
+        <div className="grid grid-cols-2 gap-3">
+          {([[file, "📄", "chooseFile", "chooseFileHint"], [photo, "🖼️", "choosePhoto", "choosePhotoHint"]] as const).map(([ref, icon, title, hint]) => (
+            <button key={title} onClick={() => ref.current?.click()} disabled={busy}
+              className="card flex flex-col items-center gap-2 border-2 border-dashed py-12 text-slate-500">
+              <span className="text-5xl">{icon}</span><b className="text-lg">{t(title)}</b>
+              <span className="text-sm">{busy ? "…" : t(hint)}</span>
+            </button>
+          ))}
+        </div>
       ) : (
         <div className="space-y-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
           <section className="card space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0"><div className="truncate font-bold">{doc.name}</div>
                 <div className="text-sm text-slate-500">{doc.pages} {t("pagesTotal")}</div></div>
-              <button className="btn btn-ghost !py-2 text-sm" onClick={() => file.current?.click()}>{t("newFile")}</button>
+              <button className="btn btn-ghost !py-2 text-sm" onClick={() => { setDoc(null); setErr(""); }}>{t("newFile")}</button>
             </div>
             {both && doc.pages > 1 ? (
               <SheetPreview docId={doc.id} pages={parseRange(pages, doc.pages)} gray={!color} flip={flip} setFlip={setFlip} />

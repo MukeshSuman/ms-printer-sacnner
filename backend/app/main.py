@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import auth
-from .api import health, library, printing, scanning
+from .api import agent, health, library, mcp, printing, scanning, tokens
 from .config import ROOT, get_settings
 
 
@@ -43,6 +43,9 @@ app.include_router(health.router)
 app.include_router(printing.router)
 app.include_router(scanning.router)
 app.include_router(library.router)
+app.include_router(tokens.router)
+app.include_router(agent.router)
+app.include_router(mcp.router)
 
 DIST = ROOT / "frontend" / "dist"
 if DIST.is_dir():

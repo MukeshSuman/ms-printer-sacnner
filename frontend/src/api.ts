@@ -79,3 +79,10 @@ export const duplex = {
   back: (id: number) => post(`/api/print/duplex/${id}/back`).then(j<{ job: string }>),
   dismiss: (id: number) => call(`/api/print/duplex/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
 };
+
+export interface AccessToken { id: number; name: string; scopes: string; created_at: string; last_used: string | null }
+export const tokens = {
+  list: () => call("/api/tokens").then(j<AccessToken[]>),
+  create: (name: string, scopes: string) => post("/api/tokens", { name, scopes }).then(j<{ token: string }>),
+  revoke: (id: number) => call(`/api/tokens/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
+};
