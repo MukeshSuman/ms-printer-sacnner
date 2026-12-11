@@ -54,4 +54,6 @@ if DIST.is_dir():
     @app.get("/{path:path}")
     def spa(path: str):
         f = (DIST / path).resolve()
-        return FileResponse(f if f.is_file() and DIST in f.parents else DIST / "index.html")
+        f = f if f.is_file() and DIST in f.parents else DIST / "index.html"
+        # stable file names must be revalidated, or a CDN (Cloudflare) keeps serving the old app
+        return FileResponse(f, headers={"Cache-Control": "no-cache"})
