@@ -117,7 +117,7 @@ async def _scan_job(dpi: int, color_mode: str, region: tuple[int, int, int, int]
             break
         if not loc:
             raise ScannerBusy()
-        # Location may be absolute with the NAS hostname; keep path, reuse our configured origin.
+        # Location may be absolute with the server hostname; keep path, reuse our configured origin.
         path = httpx.URL(loc).path.rstrip("/")
         origin = httpx.URL(base)
         url = f"{origin.scheme}://{origin.netloc.decode()}{path}"

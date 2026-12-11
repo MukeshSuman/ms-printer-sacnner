@@ -11,6 +11,15 @@ claude mcp add --transport http printhub https://print.example.com/mcp --header 
 
 Tools: `status`, `upload_document`, `print_document`, `print_job_status`, `scan`.
 
+## claude.ai (web and mobile)
+
+Add a custom connector with server URL `https://print.example.com/mcp`, set **Sign-in method** to
+**API key**, paste the token and keep **Send as: Authorization: Bearer**. Use a separate token so you
+can revoke it on its own.
+
+Printing a file from a web chat has to send it as base64, which only works for very small files.
+Status and scanning have no such limit; for printing larger files use Claude Code or the web app.
+
 ## Claude Desktop
 
 Add to `claude_desktop_config.json` (needs Node.js; `mcp-remote` is a third-party bridge):
@@ -28,7 +37,6 @@ Add to `claude_desktop_config.json` (needs Node.js; `mcp-remote` is a third-part
 
 - One print job may use at most `AGENT_MAX_SHEETS` sheets (default 20).
 - `dry_run=true` returns the sheet count without printing.
-- claude.ai web and mobile connectors expect OAuth, which PrintHub does not provide.
 - If an access proxy (for example Cloudflare Access) protects your site, `/mcp` and `/agent` need a
   bypass or service-token rule; they are protected by the access token.
 - Use HTTPS outside your LAN: the token travels in a request header.
