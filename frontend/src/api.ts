@@ -42,7 +42,7 @@ export const scan = {
   preview: async (mode: string) => { const r = await post("/api/scan/preview", { mode }); if (!r.ok) await j(r); return URL.createObjectURL(await r.blob()); },
   newSession: () => post("/api/scan/session").then(j<{ id: string }>),
   page: (sid: string, o: Record<string, unknown>) => post(`/api/scan/session/${sid}/page`, o).then(j<Sess>),
-  rotate: (sid: string, i: number) => post(`/api/scan/session/${sid}/page/${i}/rotate`, { deg: 90 }).then(j<Sess>),
+  rotate: (sid: string, i: number, deg: 90 | 270) => post(`/api/scan/session/${sid}/page/${i}/rotate`, { deg }).then(j<Sess>),
   remove: (sid: string, i: number) => call(`/api/scan/session/${sid}/page/${i}`, { method: "DELETE" }).then(j<Sess>),
   reorder: (sid: string, order: number[]) => post(`/api/scan/session/${sid}/reorder`, { order: order.join(",") }).then(j<Sess>),
   discard: (sid: string) => call(`/api/scan/session/${sid}`, { method: "DELETE" }),

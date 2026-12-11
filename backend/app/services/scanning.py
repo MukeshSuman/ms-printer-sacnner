@@ -78,8 +78,15 @@ def reorder(sid: str, order: list[int]) -> dict:
 def rotate(sid: str, idx: int, deg: int) -> dict:
     d = sdir(sid)
     m = _load(d)
-    f = d / m["pages"][idx]
-    Image.open(f).rotate(-deg, expand=True).save(f, "JPEG", quality=92)
+    old = d / m["pages"][idx]
+    with Image.open(old) as im:
+        dpi = im.info.get("dpi", (m["dpi"], m["dpi"]))  # keep the physical page size
+        turned = im.rotate(-deg, expand=True)
+    # a new name, so the browser reloads the thumbnail
+    m["pages"][idx] = f"{uuid.uuid4().hex[:8]}.jpg"
+    turned.save(old, "JPEG", quality=92, dpi=dpi)
+    old.rename(d / m["pages"][idx])
+    _save(d, m)
     return m
 
 

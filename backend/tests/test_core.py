@@ -167,6 +167,22 @@ def test_job_progress():
     assert cups.progress({**info, "state": "completed"}, 4, 20, 0)["percent"] == 100
 
 
+def test_rotate_keeps_dpi_and_renames(tmp_path, monkeypatch):
+    from app.services import scanning
+    from app.config import get_settings
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    get_settings()
+    sid = scanning.create()
+    b = io.BytesIO()
+    Image.new("RGB", (600, 800), "blue").save(b, "JPEG", dpi=(150, 150))
+    before = scanning.add_page(sid, b.getvalue(), 150, "RGB24")["pages"][0]
+    after = scanning.rotate(sid, 0, 90)["pages"][0]
+    im = Image.open(scanning.page_file(sid, 0))
+    assert after != before and im.size == (800, 600) and round(im.info["dpi"][0]) == 150
+    get_settings.cache_clear()
+
+
 def test_darken(tmp_path):
     lut = pdf.darken_lut(60)
     assert lut[0] == 0 and lut[255] == 255 and lut[250] == 255  # black and paper unchanged

@@ -1,5 +1,8 @@
 # Changelog
 
+## Scan page rotation
+- Fixed: rotating a scanned page now updates its thumbnail; separate left and right buttons.
+
 ## Darkness for black & white
 - A slider on the Print screen darkens faint text and greys in B&W prints (PDF and photos); the preview shows the effect.
 

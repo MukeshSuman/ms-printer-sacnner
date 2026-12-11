@@ -118,10 +118,13 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
             {pages.map((name, i) => (
               <div key={name} className="space-y-1.5 rounded-xl bg-slate-100 p-2 dark:bg-slate-800">
                 <img src={scan.thumb(sid!, name, i)} alt={`${i + 1}`} className="mx-auto h-40 object-contain" />
-                <div className="grid grid-cols-4 gap-1 text-sm">
+                <div className="grid grid-cols-2 gap-1 text-sm">
+                  <button className="btn btn-ghost !p-1.5" disabled={!!busy} onClick={() => change(() => scan.rotate(sid!, i, 270))}>⟲ {t("left")}</button>
+                  <button className="btn btn-ghost !p-1.5" disabled={!!busy} onClick={() => change(() => scan.rotate(sid!, i, 90))}>⟳ {t("right")}</button>
+                </div>
+                <div className="grid grid-cols-3 gap-1 text-sm">
                   <button className="btn btn-ghost !p-1.5" disabled={i === 0} onClick={() => { const o = pages.map((_, k) => k); [o[i - 1], o[i]] = [o[i], o[i - 1]]; change(() => scan.reorder(sid!, o)); }}>◀</button>
                   <button className="btn btn-ghost !p-1.5" disabled={i === pages.length - 1} onClick={() => { const o = pages.map((_, k) => k); [o[i + 1], o[i]] = [o[i], o[i + 1]]; change(() => scan.reorder(sid!, o)); }}>▶</button>
-                  <button className="btn btn-ghost !p-1.5" title={t("rotate")} onClick={() => change(() => scan.rotate(sid!, i))}>⟳</button>
                   <button className="btn btn-ghost !p-1.5" title={t("remove")} onClick={() => change(() => scan.remove(sid!, i))}>🗑</button>
                 </div>
               </div>
