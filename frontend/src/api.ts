@@ -18,7 +18,7 @@ async function j<T>(r: Response): Promise<T> {
 }
 export const api = {
   upload: (f: File) => { const fd = new FormData(); fd.append("file", f); return call("/api/print/upload", { method: "POST", body: fd }).then(j<Upload>); },
-  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean }) => {
+  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean; dark: number }) => {
     const fd = new FormData();
     Object.entries(o).forEach(([k, v]) => fd.append(k, String(v)));
     return call(`/api/print/${id}/submit`, { method: "POST", body: fd }).then(j<{ job: string; sheets: number }>);
@@ -28,7 +28,7 @@ export const api = {
   job: (id: string) => call(`/api/print/job/${id}`).then(j<{ state: string; printer: PrinterState; progress: Progress }>),
   cancel: (id: string) => call(`/api/print/job/${id}`, { method: "DELETE" }).then(j<{ canceled: boolean }>),
   health: () => call("/healthz").then(j<{ ok: boolean; escl: string; queues: Record<string, boolean> }>),
-  pageUrl: (id: string, n: number, gray: boolean) => `/api/print/${id}/page/${n}?gray=${gray}`,
+  pageUrl: (id: string, n: number, gray: boolean, dark = 0) => `/api/print/${id}/page/${n}?gray=${gray}&dark=${gray ? dark : 0}`,
 };
 
 export interface Caps { max_width_mm: number; max_height_mm: number; color_modes: string[]; resolutions: number[]; formats: string[]; make: string }
@@ -74,7 +74,7 @@ export const uploadMeta = (id: string) => call(`/api/print/${id}`).then(j<Upload
 
 export interface DuplexJob { id: number; title: string; sheets: number; back_pages: string; front_job: string; front_state: string }
 export const duplex = {
-  start: (uid: string, o: { color: boolean; pages: string; flip: string }) => post(`/api/print/${uid}/duplex`, o).then(j<{ id: number; job: string; sheets: number }>),
+  start: (uid: string, o: { color: boolean; pages: string; flip: string; dark: number }) => post(`/api/print/${uid}/duplex`, o).then(j<{ id: number; job: string; sheets: number }>),
   pending: () => call("/api/print/duplex").then(j<DuplexJob[]>),
   back: (id: number) => post(`/api/print/duplex/${id}/back`).then(j<{ job: string }>),
   dismiss: (id: number) => call(`/api/print/duplex/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),

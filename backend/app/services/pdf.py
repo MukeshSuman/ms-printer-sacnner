@@ -2,6 +2,7 @@
 import io
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 import img2pdf
@@ -47,6 +48,40 @@ def render_page(pdf: Path, page: int, dpi: int = 80, gray: bool = False) -> byte
     if r.returncode or not r.stdout:
         raise ValueError("render failed")
     return r.stdout
+
+
+def darken_lut(level: int) -> list[int]:
+    """Tone curve for B&W printing, level 0..100: darker greys/thin text, white paper stays white."""
+    level = min(max(level, 0), 100)
+    white = 255 - level * 0.15  # lifts nearly-white scan backgrounds back to paper white
+    gamma = 1 + level / 100 * 1.8
+    return [255 if v >= white else round((v / white) ** gamma * 255) for v in range(256)]
+
+
+def darken_jpeg(jpeg: bytes, level: int) -> bytes:
+    out = io.BytesIO()
+    Image.open(io.BytesIO(jpeg)).convert("L").point(darken_lut(level)).save(out, "JPEG", quality=85)
+    return out.getvalue()
+
+
+def darken_pdf(src: Path, pages: list[int], level: int, dest: Path) -> None:
+    """Write the selected pages to `dest` as darkened greyscale images (600 dpi, lossless)."""
+    with pikepdf.open(src) as doc:
+        longest = [max(abs(float(b[2] - b[0])), abs(float(b[3] - b[1])))
+                   for b in (doc.pages[n - 1].mediabox for n in pages)]
+    lut, parts = darken_lut(level), []
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, (n, points) in enumerate(zip(pages, longest)):
+            dpi = min(600, int(7016 * 72 / max(points, 1)))  # never more pixels than A4 at 600 dpi
+            stem = Path(tmp) / str(i)
+            r = subprocess.run(["pdftoppm", "-png", "-gray", "-r", str(dpi), "-f", str(n), "-l", str(n),
+                                "-singlefile", str(src), str(stem)], capture_output=True, timeout=120)
+            if r.returncode:
+                raise ValueError("render failed")
+            out = io.BytesIO()
+            Image.open(f"{stem}.png").convert("L").point(lut).save(out, "PNG", dpi=(dpi, dpi))
+            parts.append(out.getvalue())
+        dest.write_bytes(img2pdf.convert(parts))
 
 
 def parse_range(text: str, total: int) -> list[int]:

@@ -165,3 +165,19 @@ def test_job_progress():
     assert (over["page"], over["percent"], over["eta"], over["late"]) == (2, 97, 0, True)
     assert cups.progress({**info, "state": "pending"}, 2, 20, 1030)["percent"] == 0
     assert cups.progress({**info, "state": "completed"}, 4, 20, 0)["percent"] == 100
+
+
+def test_darken(tmp_path):
+    lut = pdf.darken_lut(60)
+    assert lut[0] == 0 and lut[255] == 255 and lut[250] == 255  # black and paper unchanged
+    assert lut[180] < 140 and lut == sorted(lut)  # light grey gets clearly darker
+    assert pdf.darken_lut(0) == list(range(256))
+    b = io.BytesIO()
+    Image.new("RGB", (400, 600), (180, 180, 180)).save(b, "PNG")
+    src, out = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    src.write_bytes(pdf.image_to_pdf(b.getvalue()))
+    pdf.darken_pdf(src, [1], 60, out)
+    assert pdf.page_count(out) == 1
+    import pikepdf
+    with pikepdf.open(src) as a, pikepdf.open(out) as z:  # same paper size
+        assert [round(float(v)) for v in a.pages[0].mediabox] == [round(float(v)) for v in z.pages[0].mediabox]

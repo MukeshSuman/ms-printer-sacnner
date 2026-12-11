@@ -15,6 +15,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [pages, setPages] = useState("");
   const [orient, setOrient] = useState("auto");
   const [fit, setFit] = useState(true);
+  const [dark, setDark] = useState(() => Number(localStorage.getItem("dark")) || 0); // remembered per device
+  useEffect(() => { localStorage.setItem("dark", String(dark)); }, [dark]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [active, setActive] = useState<string | null>(null);
@@ -52,8 +54,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
     if (!doc) return;
     setErr(""); setBusy(true);
     try {
-      const r = both && doc.pages > 1 ? await duplex.start(doc.id, { color, pages, flip })
-        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit });
+      const r = both && doc.pages > 1 ? await duplex.start(doc.id, { color, pages, flip, dark })
+        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit, dark });
       setActive(r.job); setJobState("pending"); setDxRefresh((n) => n + 1);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
@@ -102,10 +104,10 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
               <button className="btn btn-ghost !py-2 text-sm" onClick={() => { setDoc(null); setErr(""); }}>{t("newFile")}</button>
             </div>
             {both && doc.pages > 1 ? (
-              <SheetPreview docId={doc.id} pages={parseRange(pages, doc.pages)} gray={!color} flip={flip} setFlip={setFlip} />
+              <SheetPreview docId={doc.id} pages={parseRange(pages, doc.pages)} gray={!color} dark={dark} flip={flip} setFlip={setFlip} />
             ) : (<>
             <div className="overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-slate-800">
-              <img key={`${doc.id}${sel}${color}`} src={api.pageUrl(doc.id, sel, !color)} alt={t("preview")}
+              <img key={`${doc.id}${sel}${color}`} src={api.pageUrl(doc.id, sel, !color, dark)} alt={t("preview")}
                 className="mx-auto max-h-[50vh] rounded shadow" />
             </div>
             {doc.pages > 1 && (
@@ -123,6 +125,14 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
           <section className="card space-y-4">
             <Seg v={color ? "c" : "b"} set={(k) => setColor(k === "c")} opts={[["b", `⚫ ${t("bw")}`], ["c", `🌈 ${t("color")}`]]} />
             {color && <p className="text-xs text-slate-500">{t("confirmColor")}</p>}
+            {!color && (
+              <label className="block text-sm font-semibold">
+                <span className="flex justify-between"><span>{t("darkness")}</span><span>{dark ? `+${dark}%` : t("normal")}</span></span>
+                <input type="range" min={0} max={100} step={10} value={dark} onChange={(e) => setDark(Number(e.target.value))}
+                  className="mt-2 w-full accent-indigo-600" />
+                <span className="block text-xs font-normal text-slate-500">{t("darknessHint")}</span>
+              </label>
+            )}
             {doc.pages > 1 && (
               <label className="flex items-center justify-between rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
                 <span>↔️ {t("dxBoth")}<span className="block text-xs font-normal text-slate-500">{t("dxBothHint")}</span></span>

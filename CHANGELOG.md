@@ -1,5 +1,8 @@
 # Changelog
 
+## Darkness for black & white
+- A slider on the Print screen darkens faint text and greys in B&W prints (PDF and photos); the preview shows the effect.
+
 ## Share to PrintHub
 - The installed app accepts PDF/JPG/PNG from the Android share sheet and desktop "Open with"; it opens the preview, nothing prints by itself.
 

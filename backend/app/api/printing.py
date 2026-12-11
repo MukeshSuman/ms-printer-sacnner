@@ -126,7 +126,8 @@ def duplex_dismiss(did: int):
 
 
 @router.post("/{uid}/duplex")
-def duplex_start(uid: str, color: bool = Form(False), pages: str = Form(""), flip: str = Form("book")):
+def duplex_start(uid: str, color: bool = Form(False), pages: str = Form(""), flip: str = Form("book"),
+                 dark: int = Form(0)):
     """Print the front sides now; the back sides wait until the user has reloaded the paper."""
     d = _dir(uid)
     meta = json.loads((d / "meta.json").read_text())
@@ -135,6 +136,11 @@ def duplex_start(uid: str, color: bool = Form(False), pages: str = Form(""), fli
     try:
         sel = pdf.parse_range(pages, meta["pages"])
         pdf.duplex_split(d / "doc.pdf", sel, flip, front, back)
+        if dark > 0 and not color:
+            for side in (front, back):
+                flat = side.with_name("dark-" + side.name)
+                pdf.darken_pdf(side, list(range(1, pdf.page_count(side) + 1)), dark, flat)
+                flat.replace(side)
     except ValueError as e:
         raise HTTPException(400, str(e))
     job = _send(front, color, f"{meta['name']} (front)")
@@ -154,21 +160,24 @@ def upload_meta(uid: str):
 
 
 @router.get("/{uid}/page/{n}")
-def preview(uid: str, n: int, gray: bool = False, dpi: int = 80):
+def preview(uid: str, n: int, gray: bool = False, dpi: int = 80, dark: int = 0):
     d = _dir(uid)
     pages = json.loads((d / "meta.json").read_text())["pages"]
     if not 1 <= n <= pages:
         raise HTTPException(404, "no such page")
-    cache = d / f"p{n}_{dpi}_{'g' if gray else 'c'}.jpg"
+    dpi = min(max(dpi, 40), 150)
+    dark = min(max(dark, 0), 100) if gray else 0  # darkness is a black & white option only
+    cache = d / f"p{n}_{dpi}_{'g' if gray else 'c'}{dark}.jpg"
     if not cache.exists():
-        cache.write_bytes(pdf.render_page(d / "doc.pdf", n, min(max(dpi, 40), 150), gray))
+        jpeg = pdf.render_page(d / "doc.pdf", n, dpi, gray)
+        cache.write_bytes(pdf.darken_jpeg(jpeg, dark) if dark else jpeg)
     return Response(cache.read_bytes(), media_type="image/jpeg",
                     headers={"Cache-Control": "private, max-age=300"})
 
 
 @router.post("/{uid}/submit")
 def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: str = Form(""),
-           orientation: str = Form("auto"), fit: bool = Form(True)):
+           orientation: str = Form("auto"), fit: bool = Form(True), dark: int = Form(0)):
     d = _dir(uid)
     meta = json.loads((d / "meta.json").read_text())
     if not 1 <= copies <= 50:
@@ -180,9 +189,15 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
     except ValueError as e:
         raise HTTPException(400, str(e))
     pages_arg = pages.replace(" ", "") if pages.strip() else ""
+    file, lp_pages = d / "doc.pdf", pages_arg
+    if dark > 0 and not color:
+        file, lp_pages = d / f"dark-{uuid.uuid4().hex[:8]}.pdf", ""  # holds only the chosen pages
+        try:
+            pdf.darken_pdf(d / "doc.pdf", sel, dark, file)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     try:
-        job = cups.submit(d / "doc.pdf", color, copies, pages_arg, orientation, fit,
-                          meta["name"])
+        job = cups.submit(file, color, copies, lp_pages, orientation, fit, meta["name"])
     except RuntimeError as e:
         raise HTTPException(502, f"Print nahi ho paya: {e}")
     with conn() as c:

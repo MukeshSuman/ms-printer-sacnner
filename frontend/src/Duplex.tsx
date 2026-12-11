@@ -21,8 +21,8 @@ export function parseRange(text: string, total: number): number[] {
   return [...out].sort((x, y) => x - y);
 }
 
-export function SheetPreview({ docId, pages, gray, flip, setFlip }:
-  { docId: string; pages: number[]; gray: boolean; flip: Flip; setFlip: (f: Flip) => void }) {
+export function SheetPreview({ docId, pages, gray, dark, flip, setFlip }:
+  { docId: string; pages: number[]; gray: boolean; dark: number; flip: Flip; setFlip: (f: Flip) => void }) {
   const { t } = useT();
   const sheets = Math.ceil(pages.length / 2);
   const [i, setI] = useState(0);
@@ -45,11 +45,11 @@ export function SheetPreview({ docId, pages, gray, flip, setFlip }:
           className="relative mx-auto block [perspective:1200px]" style={{ width: ratio > 1 ? "100%" : "min(100%, 15rem)", aspectRatio: String(ratio) }}>
           <div className="relative h-full w-full transition-transform duration-700 [transform-style:preserve-3d]" style={{ transform: `${axis}(${turned ? 180 : 0}deg)` }}>
             <div className={face}>
-              <img src={api.pageUrl(docId, front, gray)} alt="" className="h-full w-full object-contain"
+              <img src={api.pageUrl(docId, front, gray, dark)} alt="" className="h-full w-full object-contain"
                 onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
             </div>
             <div className={face} style={{ transform: `${axis}(180deg)` }}>
-              {back ? <img src={api.pageUrl(docId, back, gray)} alt="" className="h-full w-full object-contain" />
+              {back ? <img src={api.pageUrl(docId, back, gray, dark)} alt="" className="h-full w-full object-contain" />
                 : <div className="flex h-full items-center justify-center text-sm text-slate-400">{t("dxBlank")}</div>}
             </div>
           </div>

@@ -60,7 +60,7 @@ def do_print(upload_id: str, color: bool, copies: int, pages: str, dry_run: bool
         raise HTTPException(400, f"{sheets} sheets is over the limit of {limit} per job")
     if dry_run:
         return {"dry_run": True, "upload_id": upload_id, "sheets": sheets, "color": color}
-    return printing.submit(upload_id, color, copies, pages, "auto", True)
+    return printing.submit(upload_id, color, copies, pages, "auto", True, 0)
 
 
 @router.post("/print")
