@@ -18,7 +18,7 @@ async function j<T>(r: Response): Promise<T> {
 }
 export const api = {
   upload: (f: File) => { const fd = new FormData(); fd.append("file", f); return call("/api/print/upload", { method: "POST", body: fd }).then(j<Upload>); },
-  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean; dark: number }) => {
+  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean; dark: number; reverse: boolean }) => {
     const fd = new FormData();
     Object.entries(o).forEach(([k, v]) => fd.append(k, String(v)));
     return call(`/api/print/${id}/submit`, { method: "POST", body: fd }).then(j<{ job: string; sheets: number }>);

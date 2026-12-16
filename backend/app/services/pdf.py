@@ -84,6 +84,15 @@ def darken_pdf(src: Path, pages: list[int], level: int, dest: Path) -> None:
         dest.write_bytes(img2pdf.convert(parts))
 
 
+def select_pages(src: Path, pages: list[int], dest: Path) -> None:
+    """Write exactly these pages, in this order (used for reverse-order printing)."""
+    with pikepdf.open(src) as doc:
+        chosen = [doc.pages[n - 1] for n in pages]  # reorder inside one document: inherited page settings stay
+        del doc.pages[:]
+        doc.pages.extend(chosen)
+        doc.save(dest)
+
+
 def parse_range(text: str, total: int) -> list[int]:
     """'1-3,5' -> [1,2,3,5]. Empty = all pages. Raises ValueError when invalid."""
     text = text.replace(" ", "")

@@ -97,3 +97,36 @@ def test_mcp_flow(client):
     got = _rpc(client, h, "tools/call", {"name": "scan", "arguments": {"format": "pdf"}}).json()["result"]
     assert [c["type"] for c in got["content"]] == ["text", "image"]
     assert client.get("/agent/scans/1/file", headers=h).content.startswith(b"%PDF")
+
+
+def _three_page_pdf():
+    import pikepdf
+    d = pikepdf.new()
+    for i in (1, 2, 3):
+        d.add_blank_page(page_size=(300, 400))
+        d.pages[-1].obj.Marker = i
+    b = io.BytesIO()
+    d.save(b)
+    return b.getvalue()
+
+
+def test_submit_reverse_order(client):
+    import pikepdf
+    h = _token(client)
+    up = client.post("/agent/print", headers=h, files={"file": ("a.pdf", _three_page_pdf(), "application/pdf")},
+                     data={"dry_run": "true"}).json()["upload_id"]
+    web = {"X-PrintHub": "1"}
+    client.post("/api/auth/login", data={"password": "secret123"}, headers=web)
+
+    def sent_order(**form):
+        client.sent.clear()
+        assert client.post(f"/api/print/{up}/submit", headers=web, data=form).status_code == 200
+        file, pages_arg = client.sent[0][0], client.sent[0][3]
+        with pikepdf.open(file) as p:
+            return [int(x.obj.Marker) for x in p.pages], pages_arg
+
+    assert sent_order() == ([3, 2, 1], "")                          # reverse is the default
+    assert sent_order(pages="2-3") == ([3, 2], "")                  # only the chosen pages
+    order, pages_arg = sent_order(reverse="false")
+    assert order == [1, 2, 3] and pages_arg == ""                   # untouched original
+    assert sent_order(pages="1") == ([1, 2, 3], "1")                # one page: nothing to reverse, old path

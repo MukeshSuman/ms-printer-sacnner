@@ -17,6 +17,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [fit, setFit] = useState(true);
   const [dark, setDark] = useState(() => Number(localStorage.getItem("dark")) || 0); // remembered per device
   useEffect(() => { localStorage.setItem("dark", String(dark)); }, [dark]);
+  const [reverse, setReverse] = useState(() => localStorage.getItem("reverse") !== "0"); // on by default
+  useEffect(() => { localStorage.setItem("reverse", reverse ? "1" : "0"); }, [reverse]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [active, setActive] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
     setErr(""); setBusy(true);
     try {
       const r = both && doc.pages > 1 ? await duplex.start(doc.id, { color, pages, flip, dark })
-        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit, dark });
+        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit, dark, reverse });
       setActive(r.job); setJobState("pending"); setDxRefresh((n) => n + 1);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
@@ -154,6 +156,12 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
             </div>
             <p className="-mt-2 text-xs text-slate-500">{t("pagesHint")}</p>
             {both && doc.pages > 1 ? <p className="text-xs text-slate-500">{t("dxOneSet")}</p> : (<>
+            {doc.pages > 1 && (
+              <label className="flex items-center justify-between rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
+                <span>🔃 {t("reverse")}<span className="block text-xs font-normal text-slate-500">{reverse ? t("reverseOn") : t("reverseOff")}</span></span>
+                <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} className="h-6 w-6 accent-indigo-600" />
+              </label>
+            )}
             <div><div className="mb-1 text-sm font-semibold">{t("orientation")}</div>
               <Seg v={orient} set={setOrient} opts={[["auto", t("auto")], ["portrait", t("portrait")], ["landscape", t("landscape")]]} /></div>
             <label className="flex items-center justify-between font-semibold">{t("fit")}

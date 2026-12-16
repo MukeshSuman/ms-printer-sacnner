@@ -197,3 +197,22 @@ def test_darken(tmp_path):
     import pikepdf
     with pikepdf.open(src) as a, pikepdf.open(out) as z:  # same paper size
         assert [round(float(v)) for v in a.pages[0].mediabox] == [round(float(v)) for v in z.pages[0].mediabox]
+
+
+def test_select_pages_order_and_inherited_size(tmp_path):
+    import pikepdf
+    src = pikepdf.new()
+    for _ in range(3):
+        src.add_blank_page(page_size=(300, 400))
+    for pg in src.pages:  # size lives on the parent, as many real PDFs do
+        del pg.obj["/MediaBox"]
+    src.Root.Pages.MediaBox = [0, 0, 300, 400]
+    src.pages[0].obj.Marker = 1; src.pages[1].obj.Marker = 2; src.pages[2].obj.Marker = 3
+    a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    src.save(a)
+    pdf.select_pages(a, [3, 2, 1], b)
+    with pikepdf.open(b) as out:
+        assert [int(p.obj.Marker) for p in out.pages] == [3, 2, 1]
+        assert all([float(v) for v in p.mediabox] == [0, 0, 300, 400] for p in out.pages)
+    pdf.select_pages(a, [3, 1], b)
+    assert pdf.page_count(b) == 2

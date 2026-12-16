@@ -1,5 +1,8 @@
 # Changelog
 
+## Reverse-order printing
+- Switch (on by default) prints the last page first so page 1 ends up on top of the output stack. Single-sided jobs only.
+
 ## Scan page rotation
 - Fixed: rotating a scanned page now updates its thumbnail; separate left and right buttons.
 

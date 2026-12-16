@@ -177,7 +177,8 @@ def preview(uid: str, n: int, gray: bool = False, dpi: int = 80, dark: int = 0):
 
 @router.post("/{uid}/submit")
 def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: str = Form(""),
-           orientation: str = Form("auto"), fit: bool = Form(True), dark: int = Form(0)):
+           orientation: str = Form("auto"), fit: bool = Form(True), dark: int = Form(0),
+           reverse: bool = Form(True)):
     d = _dir(uid)
     meta = json.loads((d / "meta.json").read_text())
     if not 1 <= copies <= 50:
@@ -189,11 +190,16 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
     except ValueError as e:
         raise HTTPException(400, str(e))
     pages_arg = pages.replace(" ", "") if pages.strip() else ""
+    # The printer drops sheets face-up, so printing the last page first leaves page 1 on top.
+    order = sel[::-1] if reverse and len(sel) > 1 else sel
     file, lp_pages = d / "doc.pdf", pages_arg
-    if dark > 0 and not color:
-        file, lp_pages = d / f"dark-{uuid.uuid4().hex[:8]}.pdf", ""  # holds only the chosen pages
+    if (dark > 0 and not color) or order != sel:
+        file, lp_pages = d / f"job-{uuid.uuid4().hex[:8]}.pdf", ""  # holds only the chosen pages, in print order
         try:
-            pdf.darken_pdf(d / "doc.pdf", sel, dark, file)
+            if dark > 0 and not color:
+                pdf.darken_pdf(d / "doc.pdf", order, dark, file)
+            else:
+                pdf.select_pages(d / "doc.pdf", order, file)
         except ValueError as e:
             raise HTTPException(400, str(e))
     try:
