@@ -28,6 +28,7 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
   const [level, setLevel] = useState("balanced");
   const [title, setTitle] = useState("");
   const [done, setDone] = useState("");
+  const [view, setView] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<[number, number] | null>(null);
 
@@ -117,7 +118,7 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
           <div className="grid grid-cols-2 gap-3">
             {pages.map((name, i) => (
               <div key={name} className="space-y-1.5 rounded-xl bg-slate-100 p-2 dark:bg-slate-800">
-                <img src={scan.thumb(sid!, name, i)} alt={`${i + 1}`} className="mx-auto h-40 object-contain" />
+                <img src={scan.thumb(sid!, name, i)} alt={`${i + 1}`} className="mx-auto h-40 cursor-zoom-in object-contain" onClick={() => setView(i)} />
                 <div className="grid grid-cols-2 gap-1 text-sm">
                   <button className="btn btn-ghost !p-1.5" disabled={!!busy} onClick={() => change(() => scan.rotate(sid!, i, 270))}>⟲ {t("left")}</button>
                   <button className="btn btn-ghost !p-1.5" disabled={!!busy} onClick={() => change(() => scan.rotate(sid!, i, 90))}>⟳ {t("right")}</button>
@@ -131,6 +132,23 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
             ))}
           </div>
         </section>
+      )}
+
+      {view !== null && sid && pages[view] && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/85" onClick={() => setView(null)}>
+          <div className="flex items-center justify-between gap-2 p-3 text-white" onClick={(e) => e.stopPropagation()}>
+            <span className="font-semibold">{view + 1} / {pages.length}</span>
+            <div className="flex gap-2">
+              <button className="btn btn-ghost !p-2 !text-white" disabled={view === 0} onClick={() => setView(view - 1)}>◀</button>
+              <button className="btn btn-ghost !p-2 !text-white" disabled={view === pages.length - 1} onClick={() => setView(view + 1)}>▶</button>
+              <a className="btn btn-ghost !p-2 !text-white" href={scan.full(sid, pages[view], view)} target="_blank" rel="noreferrer">↗ {t("openNew")}</a>
+              <button className="btn btn-ghost !p-2 !text-white" onClick={() => setView(null)}>✕ {t("closeBtn")}</button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-auto p-2" onClick={() => setView(null)}>
+            <img src={scan.full(sid, pages[view], view)} alt={`${view + 1}`} className="mx-auto max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+          </div>
+        </div>
       )}
 
       <p className="px-1 text-sm text-slate-500">📄 {t("putPage")}</p>

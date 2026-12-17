@@ -48,6 +48,7 @@ export const scan = {
   discard: (sid: string) => call(`/api/scan/session/${sid}`, { method: "DELETE" }),
   finish: (sid: string, o: Record<string, unknown>) => post(`/api/scan/session/${sid}/finish`, o).then(j<Scan>),
   thumb: (sid: string, name: string, i: number) => `/api/scan/session/${sid}/page/${i}?thumb=true&v=${name}`,
+  full: (sid: string, name: string, i: number) => `/api/scan/session/${sid}/page/${i}?v=${name}`,
 };
 export const lib = {
   list: (q = "", trash = false) => call(`/api/library?q=${encodeURIComponent(q)}&trash=${trash}`).then(j<Scan[]>),

@@ -1,5 +1,8 @@
 # Changelog
 
+## Scan page preview
+- Tap a scanned page to see it large in a popup (◀ ▶ to browse, open in new tab) before saving.
+
 ## AI activity record
 - New AI tab: every print and scan made through an access token, with who, when, settings and a preview. Kept until removed by hand (removal is restorable).
 
