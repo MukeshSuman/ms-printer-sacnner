@@ -34,6 +34,6 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
-    for sub in ("uploads", "scans", "trash", "db", "sessions"):
+    for sub in ("uploads", "scans", "trash", "db", "sessions", "ai"):
         (s.data_path / sub).mkdir(parents=True, exist_ok=True)
     return s

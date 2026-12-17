@@ -9,7 +9,7 @@ from fastapi.responses import PlainTextResponse
 
 from ..config import get_settings
 from ..services import pdf
-from . import library, printing, scanning, tokens
+from . import ailog, library, printing, scanning, tokens
 
 router = APIRouter(prefix="/agent")
 
@@ -51,16 +51,25 @@ async def status(request: Request):
 
 def do_print(upload_id: str, color: bool, copies: int, pages: str, dry_run: bool) -> dict:
     meta = printing.upload_meta(upload_id)
+    detail = {"color": color, "copies": copies, "pages": pages or "all"}
+    doc = get_settings().data_path / "uploads" / upload_id / "doc.pdf"
     try:
-        sheets = len(pdf.parse_range(pages, meta["pages"])) * copies
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    limit = get_settings().agent_max_sheets
-    if sheets > limit:
-        raise HTTPException(400, f"{sheets} sheets is over the limit of {limit} per job")
-    if dry_run:
-        return {"dry_run": True, "upload_id": upload_id, "sheets": sheets, "color": color}
-    return printing.submit(upload_id, color, copies, pages, "auto", True, 0, True)
+        try:
+            sheets = len(pdf.parse_range(pages, meta["pages"])) * copies
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        limit = get_settings().agent_max_sheets
+        if sheets > limit:
+            raise HTTPException(400, f"{sheets} sheets is over the limit of {limit} per job")
+        if dry_run:  # nothing happens, so nothing to record
+            return {"dry_run": True, "upload_id": upload_id, "sheets": sheets, "color": color}
+        result = printing.submit(upload_id, color, copies, pages, "auto", True, 0, True)
+    except HTTPException as e:
+        if not dry_run:
+            ailog.record("print", meta["name"], detail, doc, error=str(e.detail))
+        raise
+    ailog.record("print", meta["name"], {**detail, "sheets": sheets}, doc, job=result["job"])
+    return result
 
 
 @router.post("/print")
@@ -84,10 +93,16 @@ def job(request: Request, job: str):
 async def do_scan(color: bool, dpi: int, fmt: str, title: str) -> dict:
     if fmt not in ("pdf", "jpg", "png"):
         raise HTTPException(400, "format must be pdf, jpg or png")
-    jpeg = await scanning._scan("AI scan", dpi, "RGB24" if color else "Grayscale8", "full")
+    detail = {"color": color, "dpi": dpi, "format": fmt}
+    try:
+        jpeg = await scanning._scan("AI scan", dpi, "RGB24" if color else "Grayscale8", "full")
+    except HTTPException as e:
+        ailog.record("scan", title or "Scan", detail, error=str(e.detail))
+        raise
     sid = scanning.scanning.create()
     scanning.scanning.add_page(sid, jpeg, dpi, "RGB24" if color else "Grayscale8")
     saved = await run_in_threadpool(scanning.finish, sid, fmt, title, "balanced", 90)
+    ailog.record("scan", saved["title"], detail, library._file(library._row(saved["id"])))
     return {**saved, "download": f"/agent/scans/{saved['id']}/file"}
 
 

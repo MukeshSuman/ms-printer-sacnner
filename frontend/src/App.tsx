@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import AiLog from "./AiLog";
 import { api, auth, AuthState, Upload } from "./api";
 import { useT } from "./i18n";
 import Library from "./Library";
@@ -9,8 +10,8 @@ import Settings from "./Settings";
 import { Err } from "./ui";
 import { onOpenWith, takeShared } from "./shared";
 
-type Tab = "print" | "scan" | "library" | "settings";
-const ICON: Record<Tab, string> = { print: "🖨️", scan: "📷", library: "🗂️", settings: "⚙️" };
+type Tab = "print" | "scan" | "library" | "ai" | "settings";
+const ICON: Record<Tab, string> = { print: "🖨️", scan: "📷", library: "🗂️", ai: "🤖", settings: "⚙️" };
 
 export default function App() {
   const { t, lang, setLang } = useT();
@@ -64,13 +65,14 @@ export default function App() {
             <div hidden={tab !== "print"} className="space-y-4"><Err text={openErr} /><Print incoming={incoming} /></div>
             <div hidden={tab !== "scan"}><Scan onSaved={() => setVer((v) => v + 1)} onPrint={toPrint} /></div>
             {tab === "library" && <div className="space-y-4"><Library version={ver} onPrint={toPrint} /></div>}
+            {tab === "ai" && <div className="space-y-3"><AiLog /></div>}
             {tab === "settings" && <Settings state={state} />}
           </>
         )}
       </main>
       {state && !locked && (
         <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="mx-auto grid max-w-xl grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto grid max-w-xl grid-cols-5 pb-[env(safe-area-inset-bottom)]">
             {(Object.keys(ICON) as Tab[]).map((k) => (
               <button key={k} onClick={() => setTab(k)} aria-current={tab === k}
                 className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold ${tab === k ? "text-indigo-500" : "text-slate-500"}`}>

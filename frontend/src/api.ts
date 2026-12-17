@@ -86,3 +86,14 @@ export const tokens = {
   create: (name: string, scopes: string) => post("/api/tokens", { name, scopes }).then(j<{ token: string }>),
   revoke: (id: number) => call(`/api/tokens/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
 };
+
+export interface AiEntry { id: number; at: string; actor: string; client: string; action: "print" | "scan"; title: string;
+  detail: { color: boolean; copies?: number; pages?: string; sheets?: number; dpi?: number; format?: string };
+  job: string | null; state: string | null; error: string | null; has_file: boolean }
+export const ai = {
+  list: (trash = false) => call(`/api/ai?trash=${trash}`).then(j<AiEntry[]>),
+  del: (id: number) => call(`/api/ai/${id}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
+  restore: (id: number) => post(`/api/ai/${id}/restore`).then(j<{ ok: boolean }>),
+  thumb: (id: number) => `/api/ai/${id}/thumb`,
+  file: (id: number) => `/api/ai/${id}/file`,
+};

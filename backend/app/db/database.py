@@ -48,6 +48,20 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
   last_used TEXT
 );
+CREATE TABLE IF NOT EXISTS ai_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  actor TEXT NOT NULL,          -- name of the access token
+  client TEXT NOT NULL,         -- User-Agent of the assistant
+  action TEXT NOT NULL,         -- print | scan
+  title TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '{}',
+  job TEXT,
+  state TEXT,                   -- final CUPS state once known
+  error TEXT,
+  file TEXT,                    -- copy kept in DATA_DIR/ai, never expires
+  deleted_at TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 """

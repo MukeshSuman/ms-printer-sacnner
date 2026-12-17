@@ -1,5 +1,8 @@
 # Changelog
 
+## AI activity record
+- New AI tab: every print and scan made through an access token, with who, when, settings and a preview. Kept until removed by hand (removal is restorable).
+
 ## Reverse-order printing
 - Switch (on by default) prints the last page first so page 1 ends up on top of the output stack. Single-sided jobs only.
 

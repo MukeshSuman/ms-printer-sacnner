@@ -33,6 +33,12 @@ Add to `claude_desktop_config.json` (needs Node.js; `mcp-remote` is a third-part
 
 `curl -H "Authorization: Bearer ph_..." https://print.example.com/agent` prints the full help.
 
+## Activity record
+
+The **AI** tab lists every print and scan an assistant made, with the token name, time and a preview.
+A copy of each document is kept in `DATA_DIR/ai` and never expires; removing an entry only hides it.
+Dry runs are not recorded.
+
 ## Limits and safety
 
 - One print job may use at most `AGENT_MAX_SHEETS` sheets (default 20).

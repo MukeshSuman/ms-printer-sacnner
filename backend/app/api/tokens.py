@@ -5,6 +5,7 @@ import secrets
 from fastapi import APIRouter, Form, HTTPException, Request
 
 from ..db.database import conn
+from .ailog import ACTOR
 
 router = APIRouter(prefix="/api/tokens")
 SCOPES = ("print", "scan")
@@ -20,11 +21,12 @@ def require(request: Request, scope: str | None = None) -> set[str]:
     row = None
     if kind.lower() == "bearer" and token:
         with conn() as c:
-            row = c.execute("SELECT id,scopes FROM api_tokens WHERE hash=?", (_hash(token.strip()),)).fetchone()
+            row = c.execute("SELECT id,name,scopes FROM api_tokens WHERE hash=?", (_hash(token.strip()),)).fetchone()
             if row:
                 c.execute("UPDATE api_tokens SET last_used=datetime('now','localtime') WHERE id=?", (row["id"],))
     if not row:
         raise HTTPException(401, "valid access token required", headers={"WWW-Authenticate": "Bearer"})
+    ACTOR.set((row["name"], request.headers.get("user-agent", "")[:80]))
     scopes = set(row["scopes"].split(","))
     if scope and scope not in scopes:
         raise HTTPException(403, f"this token is not allowed to {scope}")

@@ -130,3 +130,25 @@ def test_submit_reverse_order(client):
     order, pages_arg = sent_order(reverse="false")
     assert order == [1, 2, 3] and pages_arg == ""                   # untouched original
     assert sent_order(pages="1") == ([1, 2, 3], "1")                # one page: nothing to reverse, old path
+
+
+def test_ai_log(client):
+    h = _token(client)
+    client.post("/agent/print", headers=h, files={"file": ("a.png", _png(), "image/png")}, data={"dry_run": "true"})
+    client.post("/agent/print", headers=h, files={"file": ("a.png", _png(), "image/png")})
+    client.post("/agent/print", headers=h, files={"file": ("big.png", _png(), "image/png")}, data={"copies": "9"})
+    client.post("/agent/scan", headers=h)
+    assert client.get("/api/ai", headers=h).status_code == 401  # a token cannot read or erase the record
+    web = {"X-PrintHub": "1"}
+    client.post("/api/auth/login", data={"password": "secret123"}, headers=web)
+    log = client.get("/api/ai").json()
+    assert [(e["action"], bool(e["error"])) for e in log] == [("scan", False), ("print", True), ("print", False)]
+    assert all(e["actor"] == "t" and e["has_file"] for e in log)
+    # the copy does not depend on the temporary upload
+    import shutil
+    shutil.rmtree(get_settings().data_path / "uploads")
+    assert client.get(f"/api/ai/{log[2]['id']}/file").content.startswith(b"%PDF")
+    client.delete(f"/api/ai/{log[0]['id']}", headers=web)
+    assert len(client.get("/api/ai").json()) == 2 and len(client.get("/api/ai?trash=true").json()) == 1
+    client.post(f"/api/ai/{log[0]['id']}/restore", headers=web)
+    assert len(client.get("/api/ai").json()) == 3
