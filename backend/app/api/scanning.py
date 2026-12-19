@@ -114,13 +114,19 @@ def rotate(sid: str, i: int, deg: int = Form(90)):
     _sess(sid)
     if deg not in (90, 180, 270):
         raise HTTPException(400)
-    return scanning.rotate(sid, i, deg)
+    try:
+        return scanning.rotate(sid, i, deg)
+    except IndexError:
+        raise HTTPException(404, "page nahi mila")
 
 
 @router.delete("/session/{sid}/page/{i}")
 def remove(sid: str, i: int):
     _sess(sid)
-    return scanning.remove(sid, i)
+    try:
+        return scanning.remove(sid, i)
+    except IndexError:
+        raise HTTPException(404, "page nahi mila")
 
 
 @router.post("/session/{sid}/reorder")

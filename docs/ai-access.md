@@ -9,7 +9,7 @@
 claude mcp add --transport http printhub https://print.example.com/mcp --header "Authorization: Bearer ph_..."
 ```
 
-Tools: `status`, `upload_document`, `print_document`, `print_job_status`, `scan`.
+Tools: `status`, `create_upload_link`, `upload_document`, `print_document`, `print_job_status`, `scan`.
 
 ## claude.ai (web and mobile)
 
@@ -17,8 +17,10 @@ Add a custom connector with server URL `https://print.example.com/mcp`, set **Si
 **API key**, paste the token and keep **Send as: Authorization: Bearer**. Use a separate token so you
 can revoke it on its own.
 
-Printing a file from a web chat has to send it as base64, which only works for very small files.
-Status and scanning have no such limit; for printing larger files use Claude Code or the web app.
+To print a file from a chat, ask for an upload link. The assistant returns a one-time URL
+(10 minutes): open it and pick the file, then say "done". If your assistant can run code and your
+site's domain is on its network allowlist (claude.ai: **Settings → Capabilities**), it can upload
+the file itself with `curl`. The URL only uploads one file; it cannot print or read anything.
 
 ## Claude Desktop
 
@@ -44,5 +46,6 @@ Dry runs are not recorded.
 - One print job may use at most `AGENT_MAX_SHEETS` sheets (default 20).
 - `dry_run=true` returns the sheet count without printing.
 - If an access proxy (for example Cloudflare Access) protects your site, `/mcp` and `/agent` need a
-  bypass or service-token rule; they are protected by the access token.
+  bypass or service-token rule; they are protected by the access token (`/agent/drop/...` by its
+  one-time ticket).
 - Use HTTPS outside your LAN: the token travels in a request header.

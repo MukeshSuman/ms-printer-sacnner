@@ -4,11 +4,13 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
 from ..config import get_settings
 from ..db.database import conn
 from ..services import cups, pdf
+from . import history
 
 router = APIRouter(prefix="/api/print")
 
@@ -24,6 +26,11 @@ def _dir(upload_id: str) -> Path:
 
 @router.post("/upload")
 async def upload(file: UploadFile = File(...)):
+    return await run_in_threadpool(store_upload, *await read_upload(file))
+
+
+async def read_upload(file: UploadFile) -> tuple[bytes, str, str]:
+    """Size- and type-checked (data, kind, name) of a multipart file."""
     s = get_settings()
     data = await file.read(s.max_upload_mb * 1024 * 1024 + 1)
     if len(data) > s.max_upload_mb * 1024 * 1024:
@@ -31,13 +38,13 @@ async def upload(file: UploadFile = File(...)):
     kind = pdf.sniff(data)
     if not kind:
         raise HTTPException(400, "Sirf PDF, JPG ya PNG chalega")
-    return store_upload(data, kind, Path(file.filename or "document").name[:80])
+    return data, kind, Path(file.filename or "document").name[:80]
 
 
-def store_upload(data: bytes, kind: str, name: str) -> dict:
+def store_upload(data: bytes, kind: str, name: str, uid: str = "", keep: bool = True) -> dict:
     """Save a printable document (images become A4 PDF). Used by upload and 'print this scan'."""
     s = get_settings()
-    uid = uuid.uuid4().hex
+    uid = uid or uuid.uuid4().hex
     d = s.data_path / "uploads" / uid
     d.mkdir()
     try:
@@ -50,6 +57,8 @@ def store_upload(data: bytes, kind: str, name: str) -> dict:
         d.rmdir()
         raise HTTPException(400, "File padh nahi paye (corrupt ya password-protected)")
     (d / "meta.json").write_text(json.dumps({"name": name, "kind": kind, "pages": pages}))
+    if keep:
+        history.add(uid, name, kind, pages)
     return {"id": uid, "name": name, "kind": kind, "pages": pages}
 
 
@@ -65,7 +74,7 @@ def jobs(limit: int = 20):
             "SELECT * FROM print_jobs ORDER BY id DESC LIMIT ?", (min(limit, 100),))]
     for r in rows:
         r["state"] = r.pop("final_state", None) or cups.job_state(r["cups_job"])
-        if r["state"] in ("completed", "canceled", "aborted"):
+        if r["state"] in ("completed", "canceled", "aborted", "expired"):
             with conn() as c:
                 c.execute("UPDATE print_jobs SET final_state=? WHERE id=?", (r["state"], r["id"]))
         r["reprintable"] = (get_settings().data_path / "uploads" / r["upload_id"] / "doc.pdf").exists()
@@ -83,6 +92,7 @@ def _send(file: Path, color: bool, title: str) -> str:
     try:
         return cups.submit(file, color, 1, "", "auto", True, title)
     except RuntimeError as e:
+        history.failed(file.parent.name, str(e))
         raise HTTPException(502, f"Print nahi ho paya: {e}")
 
 
@@ -205,6 +215,7 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
     try:
         job = cups.submit(file, color, copies, lp_pages, orientation, fit, meta["name"])
     except RuntimeError as e:
+        history.failed(file.parent.name, str(e))
         raise HTTPException(502, f"Print nahi ho paya: {e}")
     with conn() as c:
         c.execute("INSERT INTO print_jobs(cups_job,upload_id,title,color,copies,pages,options,total)"

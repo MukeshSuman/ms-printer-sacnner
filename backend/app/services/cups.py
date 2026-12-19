@@ -24,7 +24,10 @@ REASONS = {
 
 
 def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 1, "timed out"
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -66,7 +69,10 @@ def parse_job(out: str) -> dict:
         return int(m.group(1)) if m else 0
 
     m = re.search(r"job-state \(enum\) = (\S+)", out)
-    return {"state": STATES.get(m.group(1) if m else "", "unknown"),
+    state = STATES.get(m.group(1) if m else "", "unknown")
+    if "client-error-not-found" in out:  # CUPS purged it from its history: stop asking
+        state = "expired"
+    return {"state": state,
             "sheets": num("job-media-sheets-completed"),  # page the filter is working on
             "page_percent": min(num("job-media-progress"), 100),
             "started": num("time-at-processing"), "finished": num("time-at-completed")}

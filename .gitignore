@@ -12,3 +12,6 @@ frontend/dist/
 *.db
 __pycache__/
 PrintHub Project Brief.md
+# documents dropped here for testing must never reach the public repo
+/*.pdf
+!/test.pdf

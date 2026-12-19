@@ -98,3 +98,14 @@ export const ai = {
   thumb: (id: number) => `/api/ai/${id}/thumb`,
   file: (id: number) => `/api/ai/${id}/file`,
 };
+
+export interface UploadEntry { id: string; at: string; name: string; pages: number; actor: string; error: string | null;
+  status: "uploaded" | "failed" | "printing" | "printed" | "cancelled" | "back_pending" | "sent" }
+export const uploads = {
+  list: (trash = false) => call(`/api/uploads?trash=${trash}`).then(j<UploadEntry[]>),
+  print: (id: string) => post(`/api/uploads/${id}/print`).then(j<Upload>),
+  del: (id: string, forever = false) => call(`/api/uploads/${id}?forever=${forever}`, { method: "DELETE" }).then(j<{ ok: boolean }>),
+  restore: (id: string) => post(`/api/uploads/${id}/restore`).then(j<{ ok: boolean }>),
+  thumb: (id: string) => `/api/uploads/${id}/thumb`,
+  file: (id: string) => `/api/uploads/${id}/file`,
+};

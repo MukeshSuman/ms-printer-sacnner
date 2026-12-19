@@ -45,9 +45,9 @@ def listing(trash: bool = False, limit: int = 200):
     for r in rows:
         r["detail"] = json.loads(r["detail"])
         r["has_file"] = bool(r.pop("file"))
-        if r["job"] and r["state"] not in ("completed", "canceled", "aborted"):
+        if r["job"] and r["state"] not in ("completed", "canceled", "aborted", "expired"):
             r["state"] = cups.job_state(r["job"])
-            if r["state"] in ("completed", "canceled", "aborted"):
+            if r["state"] in ("completed", "canceled", "aborted", "expired"):
                 with conn() as c:
                     c.execute("UPDATE ai_log SET state=? WHERE id=?", (r["state"], r["id"]))
     return rows

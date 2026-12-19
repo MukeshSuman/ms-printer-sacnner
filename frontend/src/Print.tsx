@@ -5,7 +5,7 @@ import { useT } from "./i18n";
 import JobProgress from "./Progress";
 import { Seg } from "./ui";
 
-const DONE = ["completed", "canceled", "aborted"];
+const DONE = ["completed", "canceled", "aborted", "expired"];
 
 export default function Print({ incoming }: { incoming: Upload | null }) {
   const { t } = useT();

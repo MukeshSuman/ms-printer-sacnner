@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, PrinterState, Progress } from "./api";
 import { useT } from "./i18n";
 
-const DONE = ["completed", "canceled", "aborted"];
+const DONE = ["completed", "canceled", "aborted", "expired"];
 
 function Bar({ label, value, tone, moving }: { label: string; value: number; tone: string; moving: boolean }) {
   return (

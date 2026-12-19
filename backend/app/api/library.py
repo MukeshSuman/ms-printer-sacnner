@@ -75,7 +75,7 @@ def to_print(i: int):
     r = _row(i)
     if r["deleted_at"] or r["fmt"] == "zip":
         raise HTTPException(400, "Is file ko seedha print nahi kar sakte")
-    return store_upload(_file(r).read_bytes(), r["fmt"], f"{r['title']}.{r['fmt']}")
+    return store_upload(_file(r).read_bytes(), r["fmt"], f"{r['title']}.{r['fmt']}", keep=False)  # already in the library
 
 
 @router.post("/{i}/rename")

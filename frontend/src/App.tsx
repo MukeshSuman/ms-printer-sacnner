@@ -7,7 +7,8 @@ import Login from "./Login";
 import Print from "./Print";
 import Scan from "./Scan";
 import Settings from "./Settings";
-import { Err } from "./ui";
+import { Err, Seg } from "./ui";
+import Uploads from "./Uploads";
 import { onOpenWith, takeShared } from "./shared";
 
 type Tab = "print" | "scan" | "library" | "ai" | "settings";
@@ -17,6 +18,7 @@ export default function App() {
   const { t, lang, setLang } = useT();
   const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) in ICON ? (location.hash.slice(1) as Tab) : "print"));
   const [ver, setVer] = useState(0);
+  const [shelf, setShelf] = useState("scans");
   const [incoming, setIncoming] = useState<Upload | null>(null);
   const [state, setState] = useState<AuthState | null>(null);
   const [health, setHealth] = useState<{ ok: boolean; escl: string } | null>(null);
@@ -64,7 +66,12 @@ export default function App() {
           <>
             <div hidden={tab !== "print"} className="space-y-4"><Err text={openErr} /><Print incoming={incoming} /></div>
             <div hidden={tab !== "scan"}><Scan onSaved={() => setVer((v) => v + 1)} onPrint={toPrint} /></div>
-            {tab === "library" && <div className="space-y-4"><Library version={ver} onPrint={toPrint} /></div>}
+            {tab === "library" && (
+              <div className="space-y-4">
+                <Seg v={shelf} set={setShelf} opts={[["scans", t("shelfScans")], ["uploads", t("shelfUploads")]]} />
+                {shelf === "scans" ? <Library version={ver} onPrint={toPrint} /> : <Uploads onPrint={toPrint} />}
+              </div>
+            )}
             {tab === "ai" && <div className="space-y-3"><AiLog /></div>}
             {tab === "settings" && <Settings state={state} />}
           </>

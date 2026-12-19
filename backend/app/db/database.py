@@ -62,6 +62,16 @@ CREATE TABLE IF NOT EXISTS ai_log (
   file TEXT,                    -- copy kept in DATA_DIR/ai, never expires
   deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS uploads (
+  id TEXT PRIMARY KEY,          -- the upload id; file kept in DATA_DIR/history
+  at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  pages INTEGER NOT NULL,
+  actor TEXT NOT NULL DEFAULT '',  -- access token name, empty for the web app
+  error TEXT,
+  deleted_at TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 """

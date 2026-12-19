@@ -25,9 +25,13 @@ def _tool(name, scope, description, props=None, required=()):
 BOOL, INT, STR = {"type": "boolean"}, {"type": "integer"}, {"type": "string"}
 TOOLS = [
     _tool("status", None, "Printer and scanner state, and the sheet limit per job."),
+    _tool("create_upload_link", "print",
+          "Use this for any real file (PDF, photo, anything over a few KB). Returns an upload_id and a one-time "
+          "url: send the file there with curl, or give the url to the person to pick the file in a browser. "
+          "No token needed on that url."),
     _tool("upload_document", "print",
-          "Upload a small PDF/JPG/PNG as base64 and get upload_id. For a file on disk do not base64 it: run "
-          "curl -H 'Authorization: Bearer <token>' -F file=@doc.pdf -F dry_run=true <server>/agent/print",
+          "Upload a tiny PDF/JPG/PNG (a few KB) as base64 and get upload_id. For anything else use "
+          "create_upload_link.",
           {"content_base64": STR, "filename": STR}, ["content_base64"]),
     _tool("print_document", "print",
           "Print an uploaded document. Uses real paper and ink: call with dry_run=true first and confirm "
@@ -55,15 +59,22 @@ def _preview(scan_id: int) -> dict | None:
     return {"type": "image", "mimeType": "image/jpeg", "data": base64.b64encode(out.getvalue()).decode()}
 
 
-async def _call(name: str, a: dict) -> list[dict]:
+async def _call(name: str, a: dict, request: Request | None = None) -> list[dict]:
     if name == "status":
         return [_text(await agent.status_full())]
+    if name == "create_upload_link":
+        return [_text(agent.new_upload_link(request))]
     if name == "upload_document":
         limit = get_settings().max_upload_mb * 1024 * 1024
+        # clients often send a data: URL or line-wrapped output from the `base64` command
+        b64 = str(a["content_base64"])
+        if b64.startswith("data:"):
+            b64 = b64.partition(",")[2]
         try:
-            data = base64.b64decode(a["content_base64"], validate=True)
+            data = base64.b64decode("".join(b64.split()), validate=True)
         except (binascii.Error, ValueError):
-            raise HTTPException(400, "content_base64 is not valid base64")
+            raise HTTPException(400, "content_base64 is not valid base64 (truncated or mistyped?). "
+                                     "Use create_upload_link to send the file itself.")
         kind = pdf.sniff(data)
         if not kind or len(data) > limit:
             raise HTTPException(400, "only PDF, JPG or PNG within the size limit")
@@ -109,7 +120,7 @@ async def mcp(request: Request):
         reply["result"] = {"tools": [{k: v for k, v in t.items() if k != "scope"} for t in allowed]}
     elif method == "tools/call" and params.get("name") in [t["name"] for t in allowed]:
         try:
-            reply["result"] = {"content": await _call(params["name"], params.get("arguments") or {})}
+            reply["result"] = {"content": await _call(params["name"], params.get("arguments") or {}, request)}
         except HTTPException as e:
             reply["result"] = {"content": [{"type": "text", "text": str(e.detail)}], "isError": True}
         except (KeyError, ValueError, TypeError) as e:

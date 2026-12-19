@@ -1,5 +1,17 @@
 # Changelog
 
+## Hardening
+- Request size is limited before the body is read, and `/agent`/`/mcp` check the token first.
+- A slow or unreachable CUPS, a damaged PDF or a stale scan page no longer causes a server error; old jobs CUPS has forgotten are not re-queried.
+- Uploads are processed off the event loop; the cleanup task survives file errors.
+
+## Upload history
+- Library → Uploads: every uploaded file (web or AI) with its status (uploaded only, printing, printed, failed, back side pending). Kept in `DATA_DIR/history` until deleted; "Delete forever" is available from the trash.
+
+## AI upload
+- `upload_document` accepts line-wrapped base64 and `data:` URLs.
+- New `create_upload_link` tool: a 10-minute, single-use URL that takes the file itself (curl or browser), so large files no longer go through the assistant as base64.
+
 ## Scan page preview
 - Tap a scanned page to see it large in a popup (◀ ▶ to browse, open in new tab) before saving.
 
