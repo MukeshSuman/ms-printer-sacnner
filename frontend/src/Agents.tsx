@@ -44,8 +44,8 @@ export default function Agents() {
         run(async () => setMade((await tokens.create(name, [print && "print", scan && "scan"].filter(Boolean).join(","))).token)); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} aria-label={t("tokenName")} placeholder={t("tokenName")}
           className="min-w-0 flex-1 rounded-xl bg-slate-200 px-3 py-3 dark:bg-slate-800" />
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={print} onChange={(e) => setPrint(e.target.checked)} />{t("allowPrint")}</label>
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={scan} onChange={(e) => setScan(e.target.checked)} />{t("allowScan")}</label>
+        <label className="flex items-center gap-1 text-sm"><input type="checkbox" className="h-5 w-5" checked={print} onChange={(e) => setPrint(e.target.checked)} />{t("allowPrint")}</label>
+        <label className="flex items-center gap-1 text-sm"><input type="checkbox" className="h-5 w-5" checked={scan} onChange={(e) => setScan(e.target.checked)} />{t("allowScan")}</label>
         <button className="btn btn-primary" disabled={!print && !scan}>{t("createToken")}</button>
       </form>
       {made && (

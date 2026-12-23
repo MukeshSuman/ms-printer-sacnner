@@ -57,7 +57,7 @@ export default function App() {
           <span className="flex items-center gap-1">
             <i className={`h-2.5 w-2.5 rounded-full ${health?.ok ? "bg-emerald-500" : "bg-amber-500"}`} />{status}
           </span>
-          <button className="rounded-lg bg-slate-200 px-2 py-1 font-semibold dark:bg-slate-800"
+          <button className="min-h-10 min-w-10 rounded-lg bg-slate-200 px-3 font-semibold dark:bg-slate-800"
             onClick={() => setLang(lang === "en" ? "hi" : "en")}>{lang === "en" ? "हिं" : "EN"}</button>
         </div>
       </header>
@@ -79,7 +79,7 @@ export default function App() {
       </main>
       {state && !locked && (
         <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="mx-auto grid max-w-xl grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto grid max-w-xl grid-cols-5 md:max-w-5xl pb-[env(safe-area-inset-bottom)]">
             {(Object.keys(ICON) as Tab[]).map((k) => (
               <button key={k} onClick={() => setTab(k)} aria-current={tab === k}
                 className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold ${tab === k ? "text-indigo-500" : "text-slate-500"}`}>

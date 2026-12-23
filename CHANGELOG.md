@@ -1,5 +1,13 @@
 # Changelog
 
+## Mobile polish
+- Touch screens get 44 px buttons; page chips, language switch and slider are easier to hit.
+- Scan preview popup fits a 360 px screen; checkbox rows no longer run text under the checkbox.
+- Page language attribute follows the app language; manifest gained `id`, `lang` and `orientation`.
+
+## Scan sound
+- Optional sound on the Scan screen (off by default, remembered per device): a chime and a spoken "page N scanned, put the next page" when a scan finishes, and a low beep when it fails.
+
 ## Hardening
 - Request size is limited before the body is read, and `/agent`/`/mcp` check the token first.
 - A slow or unreachable CUPS, a damaged PDF or a stale scan page no longer causes a server error; old jobs CUPS has forgotten are not re-queried.

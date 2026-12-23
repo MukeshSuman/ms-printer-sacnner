@@ -41,7 +41,8 @@ const dict = {
     area: "Area", full: "Full glass", a4: "A4", crop: "Crop", previewScan: "Quick preview", scanPage: "Scan page",
     scanNext: "Scan next page", scanning: "Scanning… (up to 30 s)", pagesScanned: "Scanned pages",
     finish: "Finish & save", format: "Format", title: "Title", titleHint: "Optional name", size: "File size",
-    original: "Original", balanced: "Balanced", small: "Small", left: "Left", right: "Right", remove: "Remove", closeBtn: "Close", openNew: "Open in new tab",
+    original: "Original", balanced: "Balanced", small: "Small", left: "Left", right: "Right", remove: "Remove", soundOn: "Sound on: you will hear when a scan finishes", soundOff: "Sound off (tap to hear when a scan finishes)", soundTest: "Sound is on. You will hear this when a scan is done.", soundPageDone: "Page {n} scanned. Put the next page.", soundFailed: "Scan failed.",
+    closeBtn: "Close", openNew: "Open in new tab",
     shelfScans: "Scans", shelfUploads: "Uploads", upHint: "Every uploaded file, kept until you delete it.", upForever: "Delete forever", upForeverAsk: "Delete this file permanently? It cannot be undone.",
     up_uploaded: "Uploaded only, not printed", up_failed: "Print failed", up_printing: "Printing…", up_printed: "Printed", up_cancelled: "Cancelled", up_back_pending: "Back side not printed yet",
     busy: "Scanner busy", putPage: "Place the page face-down on the glass, then tap Scan.",
@@ -89,7 +90,8 @@ const dict = {
     area: "क्षेत्र", full: "पूरा काँच", a4: "A4", crop: "क्रॉप", previewScan: "झटपट प्रीव्यू", scanPage: "पेज स्कैन करें",
     scanNext: "अगला पेज स्कैन करें", scanning: "स्कैन हो रहा है… (30 सेकंड तक)", pagesScanned: "स्कैन किए पेज",
     finish: "पूरा करें और सेव करें", format: "फ़ॉर्मेट", title: "नाम", titleHint: "वैकल्पिक नाम", size: "फ़ाइल साइज़",
-    original: "ओरिजिनल", balanced: "बैलेंस्ड", small: "छोटा", left: "बाएँ", right: "दाएँ", remove: "हटाएँ", closeBtn: "बंद करें", openNew: "नए टैब में खोलें",
+    original: "ओरिजिनल", balanced: "बैलेंस्ड", small: "छोटा", left: "बाएँ", right: "दाएँ", remove: "हटाएँ", soundOn: "आवाज़ चालू: स्कैन पूरा होने पर सुनाई देगी", soundOff: "आवाज़ बंद (दबाइए, स्कैन पूरा होने पर बताएगी)", soundTest: "आवाज़ चालू हो गई। स्कैन पूरा होने पर ऐसे बताऊँगा।", soundPageDone: "पेज {n} स्कैन हो गया, अगला पेज लगाइए।", soundFailed: "स्कैन नहीं हो पाया।",
+    closeBtn: "बंद करें", openNew: "नए टैब में खोलें",
     shelfScans: "स्कैन", shelfUploads: "अपलोड", upHint: "हर अपलोड की गई फ़ाइल, जब तक आप न मिटाएँ।", upForever: "हमेशा के लिए मिटाएँ", upForeverAsk: "यह फ़ाइल हमेशा के लिए मिटा दें? वापस नहीं आएगी।",
     up_uploaded: "सिर्फ़ अपलोड हुई, प्रिंट नहीं", up_failed: "प्रिंट नहीं हो पाया", up_printing: "प्रिंट हो रही है…", up_printed: "प्रिंट हो गई", up_cancelled: "रद्द", up_back_pending: "पीछे की तरफ़ बाकी",
     busy: "स्कैनर व्यस्त है", putPage: "पेज को काँच पर उल्टा रखें, फिर स्कैन दबाएँ।",
@@ -103,7 +105,8 @@ export type Key = keyof typeof dict.en;
 type Lang = keyof typeof dict;
 let lang: Lang = (localStorage.getItem("lang") as Lang) || (navigator.language.startsWith("hi") ? "hi" : "en");
 const subs = new Set<() => void>();
-export const setLang = (l: Lang) => { lang = l; localStorage.setItem("lang", l); subs.forEach((f) => f()); };
+document.documentElement.lang = lang; // screen readers and phone fonts pick the right language
+export const setLang = (l: Lang) => { lang = l; document.documentElement.lang = l; localStorage.setItem("lang", l); subs.forEach((f) => f()); };
 export function useT() {
   const l = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => lang);
   return { t: (k: Key) => dict[l][k], lang: l, setLang };

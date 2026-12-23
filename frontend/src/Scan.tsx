@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Caps, printScan, scan, session, Sess, Upload } from "./api";
 import { Seg } from "./ui";
 import { useT } from "./i18n";
+import { announce, setSoundOn, soundOn, unlockSound } from "./sound";
 
 type Crop = { x: number; y: number; w: number; h: number };
 
@@ -13,7 +14,8 @@ const PRESETS = [
 ] as const;
 
 export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrint: (u: Upload) => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const [sound, setSound] = useState(soundOn);
   const [caps, setCaps] = useState<Caps | null>(null);
   const [dpi, setDpi] = useState(300);
   const [mode, setMode] = useState("RGB24");
@@ -46,7 +48,7 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
 
   async function run(label: string, f: () => Promise<void>) {
     setErr(""); setDone(""); setBusy(label);
-    try { await f(); } catch (e) { setErr((e as Error).message); }
+    try { await f(); } catch (e) { setErr((e as Error).message); if (label === "scan") announce(t("soundFailed"), lang, false); }
     setBusy("");
   }
   const doPreview = () => run("preview", async () => { setPrev(await scan.preview(mode)); setCrop(null); if (area === "crop") setArea("full"); });
@@ -54,7 +56,9 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
     let id = sid;
     if (!id) { id = (await scan.newSession()).id; setSid(id); }
     const c = area === "crop" && crop ? crop : { x: 0, y: 0, w: 1, h: 1 };
-    setSess(await scan.page(id, { dpi, mode, area, ...c }));
+    const s = await scan.page(id, { dpi, mode, area, ...c });
+    setSess(s);
+    announce(t("soundPageDone").replace("{n}", String(s.pages.length)), lang);
   });
   const change = (f: () => Promise<Sess>) => run("edit", async () => setSess(await f()));
   const finish = (thenPrint = false) => run("finish", async () => {
@@ -135,14 +139,14 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
       )}
 
       {view !== null && sid && pages[view] && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/85" onClick={() => setView(null)}>
-          <div className="flex items-center justify-between gap-2 p-3 text-white" onClick={(e) => e.stopPropagation()}>
-            <span className="font-semibold">{view + 1} / {pages.length}</span>
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/90" onClick={() => setView(null)}>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 text-white" onClick={(e) => e.stopPropagation()}>
+            <span className="whitespace-nowrap font-semibold">{view + 1} / {pages.length}</span>
             <div className="flex gap-2">
-              <button className="btn btn-ghost !p-2 !text-white" disabled={view === 0} onClick={() => setView(view - 1)}>◀</button>
-              <button className="btn btn-ghost !p-2 !text-white" disabled={view === pages.length - 1} onClick={() => setView(view + 1)}>▶</button>
-              <a className="btn btn-ghost !p-2 !text-white" href={scan.full(sid, pages[view], view)} target="_blank" rel="noreferrer">↗ {t("openNew")}</a>
-              <button className="btn btn-ghost !p-2 !text-white" onClick={() => setView(null)}>✕ {t("closeBtn")}</button>
+              <button className="btn btn-ghost !px-4 !py-2 !text-white" disabled={view === 0} onClick={() => setView(view - 1)}>◀</button>
+              <button className="btn btn-ghost !px-4 !py-2 !text-white" disabled={view === pages.length - 1} onClick={() => setView(view + 1)}>▶</button>
+              <a className="btn btn-ghost !p-2 !text-white" aria-label={t("openNew")} href={scan.full(sid, pages[view], view)} target="_blank" rel="noreferrer">↗<span className="hidden sm:inline">{t("openNew")}</span></a>
+              <button className="btn btn-ghost !p-2 !text-white" aria-label={t("closeBtn")} onClick={() => setView(null)}>✕<span className="hidden sm:inline">{t("closeBtn")}</span></button>
             </div>
           </div>
           <div className="flex-1 overflow-auto p-2" onClick={() => setView(null)}>
@@ -151,6 +155,10 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
         </div>
       )}
 
+      <button className={`btn w-full text-sm ${sound ? "btn-primary" : "btn-ghost"}`} aria-pressed={sound} onClick={() => {
+        const on = !sound; setSound(on); setSoundOn(on);
+        if (on) { unlockSound(); announce(t("soundTest"), lang); }  // the tap itself lets the browser play sound
+      }}>{sound ? `🔊 ${t("soundOn")}` : `🔇 ${t("soundOff")}`}</button>
       <p className="px-1 text-sm text-slate-500">📄 {t("putPage")}</p>
       <button className="btn btn-primary w-full text-lg" disabled={!!busy} onClick={doScan}>
         📷 {busy === "scan" ? t("scanning") : pages.length ? t("scanNext") : t("scanPage")}

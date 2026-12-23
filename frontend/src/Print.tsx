@@ -116,7 +116,7 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {Array.from({ length: Math.min(doc.pages, 30) }, (_, i) => i + 1).map((n) => (
                   <button key={n} onClick={() => setSel(n)}
-                    className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${sel === n ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-800"}`}>{n}</button>
+                    className={`min-h-10 min-w-10 shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${sel === n ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-800"}`}>{n}</button>
                 ))}
               </div>
             )}
@@ -131,14 +131,14 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
               <label className="block text-sm font-semibold">
                 <span className="flex justify-between"><span>{t("darkness")}</span><span>{dark ? `+${dark}%` : t("normal")}</span></span>
                 <input type="range" min={0} max={100} step={10} value={dark} onChange={(e) => setDark(Number(e.target.value))}
-                  className="mt-2 w-full accent-indigo-600" />
+                  className="mt-1 h-8 w-full accent-indigo-600" />
                 <span className="block text-xs font-normal text-slate-500">{t("darknessHint")}</span>
               </label>
             )}
             {doc.pages > 1 && (
-              <label className="flex items-center justify-between rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
+              <label className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
                 <span>↔️ {t("dxBoth")}<span className="block text-xs font-normal text-slate-500">{t("dxBothHint")}</span></span>
-                <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} className="h-6 w-6 accent-indigo-600" />
+                <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} className="h-6 w-6 shrink-0 accent-indigo-600" />
               </label>
             )}
             <div className={`grid gap-3 ${both && doc.pages > 1 ? "grid-cols-1" : "grid-cols-2"}`}>
@@ -157,15 +157,15 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
             <p className="-mt-2 text-xs text-slate-500">{t("pagesHint")}</p>
             {both && doc.pages > 1 ? <p className="text-xs text-slate-500">{t("dxOneSet")}</p> : (<>
             {doc.pages > 1 && (
-              <label className="flex items-center justify-between rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
+              <label className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
                 <span>🔃 {t("reverse")}<span className="block text-xs font-normal text-slate-500">{reverse ? t("reverseOn") : t("reverseOff")}</span></span>
-                <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} className="h-6 w-6 accent-indigo-600" />
+                <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} className="h-6 w-6 shrink-0 accent-indigo-600" />
               </label>
             )}
             <div><div className="mb-1 text-sm font-semibold">{t("orientation")}</div>
               <Seg v={orient} set={setOrient} opts={[["auto", t("auto")], ["portrait", t("portrait")], ["landscape", t("landscape")]]} /></div>
             <label className="flex items-center justify-between font-semibold">{t("fit")}
-              <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} className="h-6 w-6 accent-indigo-600" /></label>
+              <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} className="h-6 w-6 shrink-0 accent-indigo-600" /></label>
             </>)}
           </section>
 
