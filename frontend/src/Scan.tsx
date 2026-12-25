@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Caps, printScan, scan, session, Sess, Upload } from "./api";
 import { Seg } from "./ui";
 import { useT } from "./i18n";
-import { announce, setSoundOn, soundOn, unlockSound } from "./sound";
+import { announce } from "./sound";
+import SoundToggle from "./SoundToggle";
 
 type Crop = { x: number; y: number; w: number; h: number };
 
@@ -15,7 +16,6 @@ const PRESETS = [
 
 export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrint: (u: Upload) => void }) {
   const { t, lang } = useT();
-  const [sound, setSound] = useState(soundOn);
   const [caps, setCaps] = useState<Caps | null>(null);
   const [dpi, setDpi] = useState(300);
   const [mode, setMode] = useState("RGB24");
@@ -155,10 +155,7 @@ export default function Scan({ onSaved, onPrint }: { onSaved: () => void; onPrin
         </div>
       )}
 
-      <button className={`btn w-full text-sm ${sound ? "btn-primary" : "btn-ghost"}`} aria-pressed={sound} onClick={() => {
-        const on = !sound; setSound(on); setSoundOn(on);
-        if (on) { unlockSound(); announce(t("soundTest"), lang); }  // the tap itself lets the browser play sound
-      }}>{sound ? `🔊 ${t("soundOn")}` : `🔇 ${t("soundOff")}`}</button>
+      <SoundToggle />
       <p className="px-1 text-sm text-slate-500">📄 {t("putPage")}</p>
       <button className="btn btn-primary w-full text-lg" disabled={!!busy} onClick={doScan}>
         📷 {busy === "scan" ? t("scanning") : pages.length ? t("scanNext") : t("scanPage")}

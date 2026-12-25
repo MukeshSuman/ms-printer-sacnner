@@ -1,9 +1,12 @@
-/** Optional "scan finished" sound. Off by default; the choice is remembered on this device. */
+/** Optional "scan / print finished" sound. Off by default; the choice is remembered on this device. */
 let ctx: AudioContext | null = null;
 const KEY = "sound";
 
 export const soundOn = () => localStorage.getItem(KEY) === "1";
-export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? "1" : "0");
+export const setSoundOn = (on: boolean) => {
+  localStorage.setItem(KEY, on ? "1" : "0");
+  window.dispatchEvent(new Event("soundchange")); // keeps every toggle on screen in step
+};
 
 /** Must run inside a click: browsers only allow audio after a tap. */
 export function unlockSound() {

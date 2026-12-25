@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, PrinterState, Progress } from "./api";
 import { useT } from "./i18n";
+import { announce } from "./sound";
 
 const DONE = ["completed", "canceled", "aborted", "expired"];
 
@@ -18,7 +19,7 @@ function Bar({ label, value, tone, moving }: { label: string; value: number; ton
 
 export default function JobProgress({ job, onState, onPrinter, onFinish }:
   { job: string; onState: (s: string) => void; onPrinter: (p: PrinterState) => void; onFinish: () => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [state, setState] = useState("pending");
   const [p, setP] = useState<Progress | null>(null);
   const [sent, setSent] = useState(false);
@@ -32,7 +33,12 @@ export default function JobProgress({ job, onState, onPrinter, onFinish }:
         if (stop) return;
         setState(r.state); onState(r.state); onPrinter(r.printer); setP(r.progress);
         setSent(r.printer.reasons.includes("cups-waiting-for-job-completed"));
-        if (DONE.includes(r.state)) return onFinish();
+        if (DONE.includes(r.state)) {
+          // chime once per job; a job you cancelled yourself stays silent
+          if (r.state === "completed") announce(t("soundPrintDone"), lang);
+          else if (r.state === "aborted") announce(t("soundPrintFailed"), lang, false);
+          return onFinish();
+        }
       } catch { /* keep polling */ }
       timer = window.setTimeout(tick, 2000);
     };

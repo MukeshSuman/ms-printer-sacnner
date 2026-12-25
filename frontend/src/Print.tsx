@@ -3,6 +3,7 @@ import { api, duplex, Job, PrinterState, Upload } from "./api";
 import { Flip, parseRange, PendingBacks, SheetPreview } from "./Duplex";
 import { useT } from "./i18n";
 import JobProgress from "./Progress";
+import SoundToggle from "./SoundToggle";
 import { Seg } from "./ui";
 
 const DONE = ["completed", "canceled", "aborted", "expired"];
@@ -82,6 +83,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
           {m.level === "error" ? "⚠️" : "ℹ️"} {m.text}
         </div>
       ))}
+
+      <SoundToggle />
 
       {active && <JobProgress job={active} onState={setJobState} onPrinter={setPrinter} onFinish={() => { loadHistory(); setDxRefresh((n) => n + 1); }} />}
 

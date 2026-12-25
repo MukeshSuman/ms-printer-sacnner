@@ -5,7 +5,8 @@
 - Scan preview popup fits a 360 px screen; checkbox rows no longer run text under the checkbox.
 - Page language attribute follows the app language; manifest gained `id`, `lang` and `orientation`.
 
-## Scan sound
+## Scan and print sound
+- The same sound toggle now also sits on the Print screen: a chime and "print finished" when a print completes, a low beep if it fails, silence if you cancel. The choice is shared by both screens and stored only in this device's localStorage (default off).
 - Optional sound on the Scan screen (off by default, remembered per device): a chime and a spoken "page N scanned, put the next page" when a scan finishes, and a low beep when it fails.
 
 ## Hardening
