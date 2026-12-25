@@ -28,6 +28,8 @@ def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return 1, "timed out"
+    except OSError as e:  # a missing tool (e.g. no ipptool) must not crash a request
+        return 127, f"{cmd[0]}: {e.strerror or e}"
     return r.returncode, (r.stdout + r.stderr).strip()
 
 

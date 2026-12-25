@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils cups-client
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils cups-client cups-ipp-utils
       - run: pip install -r backend/requirements-dev.txt ruff
       - run: ruff check --select E,F --ignore E501,E702 backend tools
       - run: cd backend && python -m pytest -q
