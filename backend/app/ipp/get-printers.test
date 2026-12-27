@@ -1,0 +1,8 @@
+{
+	NAME "all queues"
+	OPERATION CUPS-Get-Printers
+	GROUP operation-attributes-tag
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR keyword requested-attributes printer-name,printer-make-and-model,printer-state,color-supported,sides-supported,media-supported
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, duplex, Job, PrinterState, Upload } from "./api";
+import { api, duplex, InUse, Job, printers, PrinterState, Upload } from "./api";
 import { Flip, parseRange, PendingBacks, SheetPreview } from "./Duplex";
 import { useT } from "./i18n";
 import JobProgress from "./Progress";
@@ -8,7 +8,7 @@ import { Seg } from "./ui";
 
 const DONE = ["completed", "canceled", "aborted", "expired"];
 
-export default function Print({ incoming }: { incoming: Upload | null }) {
+export default function Print({ incoming, version }: { incoming: Upload | null; version: number }) {
   const { t } = useT();
   const [doc, setDoc] = useState<Upload | null>(null);
   const [color, setColor] = useState(false);
@@ -18,8 +18,19 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [fit, setFit] = useState(true);
   const [dark, setDark] = useState(() => Number(localStorage.getItem("dark")) || 0); // remembered per device
   useEffect(() => { localStorage.setItem("dark", String(dark)); }, [dark]);
-  const [reverse, setReverse] = useState(() => localStorage.getItem("reverse") !== "0"); // on by default
-  useEffect(() => { localStorage.setItem("reverse", reverse ? "1" : "0"); }, [reverse]);
+  // what the chosen printers can do; null until known (then everything behaves as before)
+  const [use, setUse] = useState<{ bw: InUse; color: InUse | null } | null>(null);
+  useEffect(() => { printers.current().then((u) => { setUse(u); if (!u.color) setColor(false); }).catch(() => {}); }, [version]);
+  const now = (color ? use?.color : use?.bw) ?? null;
+  // page 1 on top: needed for face-up printers only; a choice made by hand is remembered per printer
+  const key = `reverse:${now?.queue ?? ""}`;
+  const [, redraw] = useState(0);
+  const faceUp = now?.face_up ?? true;
+  const kept = localStorage.getItem(key);
+  const reverse = kept ? kept === "1" : faceUp && localStorage.getItem("reverse") !== "0";
+  const setReverse = (on: boolean) => { localStorage.setItem(key, on ? "1" : "0"); redraw((n) => n + 1); };
+  const [paper, setPaper] = useState("A4");
+  const media = now?.media.includes(paper) ? paper : "A4";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [active, setActive] = useState<string | null>(null);
@@ -28,6 +39,7 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
   const [history, setHistory] = useState<Job[]>([]);
   const [sel, setSel] = useState(1);
   const [both, setBoth] = useState(false);
+  const auto = !!now?.auto_duplex; // the printer turns the sheet itself
   const [flip, setFlip] = useState<Flip>("book");
   const [dxRefresh, setDxRefresh] = useState(0);
   const file = useRef<HTMLInputElement>(null);
@@ -57,8 +69,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
     if (!doc) return;
     setErr(""); setBusy(true);
     try {
-      const r = both && doc.pages > 1 ? await duplex.start(doc.id, { color, pages, flip, dark })
-        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit, dark, reverse });
+      const r = both && doc.pages > 1 && !auto ? await duplex.start(doc.id, { color, pages, flip, dark })
+        : await api.submit(doc.id, { color, copies, pages, orientation: orient, fit, dark, reverse, media, sides: both && doc.pages > 1 ? flip : "" });
       setActive(r.job); setJobState("pending"); setDxRefresh((n) => n + 1);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
@@ -128,7 +140,8 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
 
           <div className="space-y-4">
           <section className="card space-y-4">
-            <Seg v={color ? "c" : "b"} set={(k) => setColor(k === "c")} opts={[["b", `⚫ ${t("bw")}`], ["c", `🌈 ${t("color")}`]]} />
+            {use && !use.color ? <p className="font-semibold">⚫ {t("bw")}</p>
+              : <Seg v={color ? "c" : "b"} set={(k) => setColor(k === "c")} opts={[["b", `⚫ ${t("bw")}`], ["c", `🌈 ${t("color")}`]]} />}
             {color && <p className="text-xs text-slate-500">{t("confirmColor")}</p>}
             {!color && (
               <label className="block text-sm font-semibold">
@@ -140,12 +153,12 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
             )}
             {doc.pages > 1 && (
               <label className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
-                <span>↔️ {t("dxBoth")}<span className="block text-xs font-normal text-slate-500">{t("dxBothHint")}</span></span>
+                <span>↔️ {t("dxBoth")}<span className="block text-xs font-normal text-slate-500">{t(auto ? "dxAutoHint" : "dxBothHint")}</span></span>
                 <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} className="h-6 w-6 shrink-0 accent-indigo-600" />
               </label>
             )}
-            <div className={`grid gap-3 ${both && doc.pages > 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-              {!(both && doc.pages > 1) && (
+            <div className={`grid gap-3 ${both && doc.pages > 1 && !auto ? "grid-cols-1" : "grid-cols-2"}`}>
+              {!(both && doc.pages > 1 && !auto) && (
               <label className="block text-sm font-semibold">{t("copies")}
                 <div className="mt-1 flex items-center overflow-hidden rounded-xl bg-slate-200 dark:bg-slate-800">
                   <button className="px-4 py-3 text-xl" onClick={() => setCopies(Math.max(1, copies - 1))}>−</button>
@@ -158,8 +171,15 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
                   className="mt-1 w-full rounded-xl bg-slate-200 px-3 py-3 dark:bg-slate-800" /></label>
             </div>
             <p className="-mt-2 text-xs text-slate-500">{t("pagesHint")}</p>
-            {both && doc.pages > 1 ? <p className="text-xs text-slate-500">{t("dxOneSet")}</p> : (<>
-            {doc.pages > 1 && (
+            {now && now.media.length > 1 && !(both && !auto) && (
+              <div><div className="mb-1 text-sm font-semibold">{t("paper")}</div>
+                <Seg v={media} set={setPaper} opts={now.media.map((m) => [m, m])} /></div>
+            )}
+            {both && doc.pages > 1 && !auto ? <>
+              <p className="text-xs text-slate-500">{t("dxOneSet")}</p>
+              {!faceUp && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">⚠️ {t("dxFaceDown")}</p>}
+            </> : (<>
+            {doc.pages > 1 && !both && (
               <label className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 font-bold dark:bg-indigo-950">
                 <span>🔃 {t("reverse")}<span className="block text-xs font-normal text-slate-500">{reverse ? t("reverseOn") : t("reverseOff")}</span></span>
                 <input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} className="h-6 w-6 shrink-0 accent-indigo-600" />
@@ -175,7 +195,7 @@ export default function Print({ incoming }: { incoming: Upload | null }) {
           {err && <div className="card !bg-red-50 text-red-700 dark:!bg-red-950 dark:text-red-300">⚠️ {err}</div>}
 
           <button className="btn btn-primary w-full text-lg" disabled={busy || running || (both && doc.pages > 1 && parseRange(pages, doc.pages).length < 2)} onClick={go}>
-            🖨️ {busy ? t("printing") : both && doc.pages > 1 ? t("dxPrintFront") : t("printNow")}
+            🖨️ {busy ? t("printing") : both && doc.pages > 1 && !auto ? t("dxPrintFront") : t("printNow")}
           </button>
           </div>
         </div>

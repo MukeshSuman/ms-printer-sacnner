@@ -16,6 +16,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("APP_AUTH_MODE", "password")
     monkeypatch.setenv("APP_PASSWORD", "secret123")
     monkeypatch.setenv("AGENT_MAX_SHEETS", "3")
+    monkeypatch.setenv("CUPS_HOST", "127.0.0.1:1")  # nothing there: fail at once, never reach a real printer
     get_settings.cache_clear()
     from app.main import app
     from app.services import cups, escl

@@ -1,5 +1,12 @@
 # Changelog
 
+## Choose and connect printers
+- Settings > Printers in use: pick any CUPS queue for black & white and for colour (two machines, one, or no colour).
+- Settings > Connect a new printer: guide with ready commands for common Epson, Canon, HP, Brother, Kyocera, Ricoh and other models.
+- Printer's own two-sided printing, and A3 / Legal paper, where the queue supports it.
+- Page order follows the printer: laser printers that drop paper face down are no longer reversed.
+- Job progress no longer depends on the queue being named "...COLOR", and learns its speed per printer.
+
 ## Mobile polish
 - Touch screens get 44 px buttons; page chips, language switch and slider are easier to hit.
 - Scan preview popup fits a 360 px screen; checkbox rows no longer run text under the checkbox.

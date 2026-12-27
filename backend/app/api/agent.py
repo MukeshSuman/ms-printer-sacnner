@@ -97,7 +97,7 @@ def help_(request: Request):
 def status_info() -> dict:
     p = printing.cups.printer_state(False)
     return {"printer": p["state"], "messages": [m["text"] for m in p["messages"]],
-            "scanner_busy": scanning.scanning.LOCK.locked(), "max_sheets": get_settings().agent_max_sheets}
+            "color_available": bool(printing.cups.queue_for(True)), "scanner_busy": scanning.scanning.LOCK.locked(), "max_sheets": get_settings().agent_max_sheets}
 
 
 async def status_full() -> dict:
@@ -124,7 +124,7 @@ def do_print(upload_id: str, color: bool, copies: int, pages: str, dry_run: bool
             raise HTTPException(400, f"{sheets} sheets is over the limit of {limit} per job")
         if dry_run:  # nothing happens, so nothing to record
             return {"dry_run": True, "upload_id": upload_id, "sheets": sheets, "color": color}
-        result = printing.submit(upload_id, color, copies, pages, "auto", True, 0, True)
+        result = printing.submit(upload_id, color, copies, pages, "auto", True, 0, None, "", "A4")
     except HTTPException as e:
         if not dry_run:
             ailog.record("print", meta["name"], detail, doc, error=str(e.detail))

@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import auth
-from .api import agent, ailog, health, history, library, mcp, printing, scanning, tokens
+from .api import agent, ailog, health, history, library, mcp, printers, printing, scanning, tokens
 from .config import ROOT, get_settings
 from .limits import BodyLimit
 
@@ -61,6 +61,7 @@ def unreadable(_request, exc):
 app.include_router(auth.router)
 app.include_router(health.router)
 app.include_router(printing.router)
+app.include_router(printers.router)
 app.include_router(scanning.router)
 app.include_router(library.router)
 app.include_router(tokens.router)

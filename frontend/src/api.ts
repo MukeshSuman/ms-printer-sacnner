@@ -18,7 +18,7 @@ async function j<T>(r: Response): Promise<T> {
 }
 export const api = {
   upload: (f: File) => { const fd = new FormData(); fd.append("file", f); return call("/api/print/upload", { method: "POST", body: fd }).then(j<Upload>); },
-  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean; dark: number; reverse: boolean }) => {
+  submit: (id: string, o: { color: boolean; copies: number; pages: string; orientation: string; fit: boolean; dark: number; reverse: boolean; sides: string; media: string }) => {
     const fd = new FormData();
     Object.entries(o).forEach(([k, v]) => fd.append(k, String(v)));
     return call(`/api/print/${id}/submit`, { method: "POST", body: fd }).then(j<{ job: string; sheets: number }>);
@@ -108,4 +108,18 @@ export const uploads = {
   restore: (id: string) => post(`/api/uploads/${id}/restore`).then(j<{ ok: boolean }>),
   thumb: (id: string) => `/api/uploads/${id}/thumb`,
   file: (id: string) => `/api/uploads/${id}/file`,
+};
+
+export interface QueueConf { queue: string; face_up: boolean; auto_duplex: boolean }
+export interface Queue { name: string; model: string; state: string; color: boolean; duplex: boolean; media: string[]; known: string | null; face_up: boolean; duplex_hint: boolean }
+export interface Model { id: string; brand: string; name: string; kind: "ink" | "laser" | "copier"; color: boolean; a3: boolean; duplex: boolean; adf: boolean;
+  conn: string[]; how: "ipp" | "debian" | "maker" | "hard"; scan: string; note: { en: string; hi: string } }
+export type InUse = QueueConf & { media: string[] };
+export const printers = {
+  catalog: () => call("/api/printers/catalog").then(j<Model[]>),
+  queues: () => call("/api/printers/queues").then(j<{ queues: Queue[]; config: { bw: QueueConf; color: QueueConf } }>),
+  current: () => call("/api/printers/current").then(j<{ bw: InUse; color: InUse | null }>),
+  setup: (id: string, conn: string, host: string) => call(`/api/printers/setup/${id}?${new URLSearchParams({ conn, host })}`).then(j<{ commands: string[] }>),
+  save: (bw: QueueConf, color: QueueConf) => post("/api/printers/config", { bw: bw.queue, color: color.queue, bw_face_up: bw.face_up,
+    color_face_up: color.face_up, bw_duplex: bw.auto_duplex, color_duplex: color.auto_duplex }).then(j<unknown>),
 };

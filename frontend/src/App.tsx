@@ -17,6 +17,7 @@ const ICON: Record<Tab, string> = { print: "🖨️", scan: "📷", library: "�
 export default function App() {
   const { t, lang, setLang } = useT();
   const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) in ICON ? (location.hash.slice(1) as Tab) : "print"));
+  const [printersVer, setPrintersVer] = useState(0);
   const [ver, setVer] = useState(0);
   const [shelf, setShelf] = useState("scans");
   const [incoming, setIncoming] = useState<Upload | null>(null);
@@ -64,7 +65,7 @@ export default function App() {
       <main className="flex-1 space-y-4 px-4 pb-28">
         {!state ? <div className="card text-center">…</div> : locked ? <Login setup={state.needs_setup} onDone={loadAuth} /> : (
           <>
-            <div hidden={tab !== "print"} className="space-y-4"><Err text={openErr} /><Print incoming={incoming} /></div>
+            <div hidden={tab !== "print"} className="space-y-4"><Err text={openErr} /><Print incoming={incoming} version={printersVer} /></div>
             <div hidden={tab !== "scan"}><Scan onSaved={() => setVer((v) => v + 1)} onPrint={toPrint} /></div>
             {tab === "library" && (
               <div className="space-y-4">
@@ -73,7 +74,7 @@ export default function App() {
               </div>
             )}
             {tab === "ai" && <div className="space-y-3"><AiLog /></div>}
-            {tab === "settings" && <Settings state={state} />}
+            {tab === "settings" && <Settings state={state} onPrinters={() => setPrintersVer((v) => v + 1)} />}
           </>
         )}
       </main>

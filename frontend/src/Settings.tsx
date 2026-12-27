@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import Agents from "./Agents";
 import { auth, AuthState, Info } from "./api";
+import Printers from "./Printers";
 import { useT } from "./i18n";
 import { bytes, Err, Seg } from "./ui";
 
 const field = "w-full rounded-xl bg-slate-200 px-3 py-3 dark:bg-slate-800";
 
-export default function Settings({ state }: { state: AuthState }) {
+export default function Settings({ state, onPrinters }: { state: AuthState; onPrinters: () => void }) {
   const { t, lang, setLang } = useT();
   const [info, setInfo] = useState<Info | null>(null);
   const [cur, setCur] = useState("");
@@ -56,6 +57,7 @@ export default function Settings({ state }: { state: AuthState }) {
           <button className="btn btn-ghost text-sm" onClick={() => out(true)}>{t("logoutAll")}</button>
         </div>}
       </section>
+      <Printers onSaved={onPrinters} />
       <Agents />
     </div>
   );

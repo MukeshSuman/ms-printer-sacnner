@@ -1,9 +1,11 @@
 """Thin wrapper over lp / lpstat / cancel / ipptool. Always argument lists, never a shell."""
+import json
 import re
 import subprocess
 from pathlib import Path
 
 from ..config import get_settings
+from ..db.database import conn
 
 IPP_TEST = Path(__file__).parents[1] / "ipp" / "get-printer-attributes.test"
 
@@ -33,17 +35,72 @@ def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def queue_for(color: bool) -> str:
+MEDIA = {"A4": "iso_a4_", "A3": "iso_a3_", "Legal": "na_legal_"}  # lp name -> IPP name prefix
+
+
+def config() -> dict:
+    """Queues in use: the choice made in Settings, else the PRINT_QUEUE_* variables.
+
+    {"bw"|"color": {"queue", "face_up", "auto_duplex"}}; an empty colour queue = no colour printer.
+    face_up: sheets land printed side up (most ink printers); laser printers drop them face down.
+    """
     s = get_settings()
-    return s.print_queue_color if color else s.print_queue_bw
+    out = {k: {"queue": q, "face_up": True, "auto_duplex": False}
+           for k, q in (("bw", s.print_queue_bw), ("color", s.print_queue_color))}
+    with conn() as c:
+        row = c.execute("SELECT value FROM settings WHERE key='printers'").fetchone()
+    if row:
+        saved = json.loads(row[0])
+        out = {k: {**out[k], **saved.get(k, {})} for k in out}
+    return out
+
+
+def save_config(cfg: dict) -> None:
+    with conn() as c:
+        c.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('printers',?)", (json.dumps(cfg),))
+
+
+def queue_for(color: bool) -> str:
+    return config()["color" if color else "bw"]["queue"]
+
+
+def parse_printers(out: str) -> list[dict]:
+    """ipptool -tv output of CUPS-Get-Printers -> one dict per queue."""
+    found = []
+    body = out.partition("status-code")[2]  # skip the echoed request
+    for block in body.split("-- separator --"):
+        def get(name: str) -> str:
+            m = re.search(rf"^\s*{name} \([^)]*\) = (.*)$", block, re.M)
+            return m.group(1).strip() if m else ""
+        if not get("printer-name"):
+            continue
+        media = get("media-supported").split(",")
+        found.append({"name": get("printer-name"), "model": get("printer-make-and-model"),
+                      "state": get("printer-state"), "color": get("color-supported") == "true",
+                      "duplex": "two-sided-long-edge" in get("sides-supported"),
+                      "media": [k for k, p in MEDIA.items() if any(m.startswith(p) for m in media)]})
+    return found
+
+
+def printers() -> list[dict]:
+    """Every queue CUPS knows, whether PrintHub uses it or not."""
+    _, out = _run(["ipptool", "-tv", f"ipp://{get_settings().cups_host}/",
+                   str(IPP_TEST.with_name("get-printers.test"))])
+    return parse_printers(out)
 
 
 def submit(file: Path, color: bool, copies: int, pages: str, orientation: str,
-           fit: bool, title: str) -> str:
+           fit: bool, title: str, sides: str = "", media: str = "A4") -> str:
     """Send one job; returns the CUPS job id like 'G3010_BW-38'."""
     s = get_settings()
-    cmd = ["lp", "-h", s.cups_host, "-d", queue_for(color), "-n", str(copies), "-t", title[:80],
-           "-o", "media=A4"]
+    cfg = config()
+    queue = cfg["color" if color else "bw"]["queue"]
+    cmd = ["lp", "-h", s.cups_host, "-d", queue, "-n", str(copies), "-t", title[:80],
+           "-o", f"media={media}"]
+    if sides:
+        cmd += ["-o", f"sides={sides}"]
+    if not color and queue == cfg["color"]["queue"]:  # one queue for both: ask for black & white per job
+        cmd += ["-o", "print-color-mode=monochrome"]
     if pages:
         cmd += ["-P", pages]
     if fit:
@@ -115,10 +172,10 @@ def cancel(job_id: str) -> bool:
     return code == 0
 
 
-def printer_state(color: bool = False) -> dict:
+def printer_state(color: bool = False, queue: str = "") -> dict:
     """IPP Get-Printer-Attributes -> {state, reasons[], messages[], ink{}}."""
     s = get_settings()
-    q = queue_for(color)
+    q = queue or queue_for(color)
     code, out = _run(["ipptool", "-tv", f"ipp://{s.cups_host}/printers/{q}", str(IPP_TEST)])
     if code and "printer-state" not in out:
         return {"state": "unreachable", "reasons": [], "messages":
@@ -143,6 +200,5 @@ def printer_state(color: bool = False) -> dict:
 
 
 def queues_present() -> dict[str, bool]:
-    s = get_settings()
-    _, out = _run(["lpstat", "-h", s.cups_host, "-p"])
-    return {q: f"printer {q} " in out for q in (s.print_queue_bw, s.print_queue_color)}
+    _, out = _run(["lpstat", "-h", get_settings().cups_host, "-p"])
+    return {v["queue"]: f"printer {v['queue']} " in out for v in config().values() if v["queue"]}

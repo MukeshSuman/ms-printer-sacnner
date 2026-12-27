@@ -1,0 +1,1002 @@
+[
+{
+"id": "epson-ecotank-l3250",
+"brand": "Epson",
+"name": "EcoTank L3250 / L3252",
+"match": [
+"L3250",
+"L3252"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "debian",
+"grep": "L3250",
+"pkg": "printer-driver-escpr",
+"scan": "wsd",
+"note": {
+"en": "Turn on WSD in the printer's web page (Protocol > WSD), or scanning will not be found.",
+"hi": "प्रिंटर के वेब पेज में Protocol > WSD चालू करें, वरना स्कैनर नहीं मिलेगा।"
+}
+},
+{
+"id": "epson-ecotank-l3210",
+"brand": "Epson",
+"name": "EcoTank L3210 / L3211 / L3215",
+"match": [
+"L3210",
+"L3211",
+"L3215"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "maker",
+"grep": "L3110",
+"pkg": "printer-driver-escpr",
+"scan": "usb",
+"note": {
+"en": "Debian 13 has no exact driver yet; these commands use the L3110 one (close relative, not tested). If the print is wrong, install Epson's newer ESC/P-R driver.",
+"hi": "Debian 13 में इसका ठीक यही ड्राइवर नहीं है। ये कमांड मिलता-जुलता L3110 ड्राइवर लगाती हैं (जाँचा नहीं है)। प्रिंट ग़लत आए तो Epson का नया ESC/P-R ड्राइवर डालें।"
+}
+},
+{
+"id": "epson-l130",
+"brand": "Epson",
+"name": "L130",
+"match": [
+"L130"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "Epson L130 ",
+"pkg": "printer-driver-gutenprint",
+"scan": "none",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "epson-ecotank-l4260",
+"brand": "Epson",
+"name": "EcoTank L4260",
+"match": [
+"L4260"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": true,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "epson-ecotank-l5290",
+"brand": "Epson",
+"name": "EcoTank L5290",
+"match": [
+"L5290"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": true,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "epson-ecotank-l15150-a3",
+"brand": "Epson",
+"name": "EcoTank L15150 (A3)",
+"match": [
+"L15150",
+"L15160"
+],
+"kind": "ink",
+"color": true,
+"a3": true,
+"duplex": true,
+"adf": true,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "canon-pixma-g3010",
+"brand": "Canon",
+"name": "PIXMA G3010",
+"match": [
+"G3010"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "debian",
+"grep": "PIXMA-G3010",
+"pkg": "printer-driver-gutenprint",
+"scan": "wsd",
+"note": {
+"en": "PrintHub was built and tested on this printer.",
+"hi": "PrintHub इसी प्रिंटर पर बना और जाँचा गया है।"
+}
+},
+{
+"id": "canon-pixma-g3000",
+"brand": "Canon",
+"name": "PIXMA G3000",
+"match": [
+"G3000"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "debian",
+"grep": "PIXMA-G3000",
+"pkg": "printer-driver-gutenprint",
+"scan": "wsd",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "canon-pixma-g3020",
+"brand": "Canon",
+"name": "PIXMA G3020 / G3730 / G3770",
+"match": [
+"G3020",
+"G3730",
+"G3770"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "canon-pixma-g2010",
+"brand": "Canon",
+"name": "PIXMA G2010 / G2012",
+"match": [
+"G2010",
+"G2012"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "maker",
+"grep": "PIXMA-G2000",
+"pkg": "printer-driver-gutenprint",
+"scan": "usb",
+"note": {
+"en": "No exact driver; these commands use the G2000 one (close relative, not tested).",
+"hi": "ठीक यही ड्राइवर नहीं है। ये कमांड मिलता-जुलता G2000 ड्राइवर लगाती हैं (जाँचा नहीं है)।"
+}
+},
+{
+"id": "canon-lbp2900",
+"brand": "Canon",
+"name": "LBP2900 / LBP2900B",
+"match": [
+"LBP2900"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "hard",
+"grep": "",
+"pkg": "",
+"scan": "none",
+"note": {
+"en": "Speaks only Canon's old CAPT language. Canon's Linux driver is from 2017 and partly 32-bit; the free 'captdriver' is experimental. Best kept on its own Windows PC.",
+"hi": "यह सिर्फ़ Canon की पुरानी CAPT भाषा समझता है। Canon का Linux ड्राइवर 2017 का और कुछ हिस्सा 32-bit है, और मुफ़्त 'captdriver' अभी प्रयोग स्तर पर है। इसे Windows PC पर ही रखना बेहतर है।"
+}
+},
+{
+"id": "canon-lbp6030",
+"brand": "Canon",
+"name": "LBP6030 / LBP6030B",
+"match": [
+"LBP6030",
+"LBP6018"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "maker",
+"grep": "LBP6030",
+"pkg": "",
+"scan": "none",
+"note": {
+"en": "Needs Canon's free UFR II / UFRII LT Linux driver from Canon's support site, installed on the server first.",
+"hi": "पहले सर्वर पर Canon की साइट से मुफ़्त UFR II / UFRII LT Linux ड्राइवर डालना होगा।"
+}
+},
+{
+"id": "canon-imageclass-mf3010",
+"brand": "Canon",
+"name": "imageCLASS MF3010",
+"match": [
+"MF3010"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "maker",
+"grep": "MF3010",
+"pkg": "",
+"scan": "usb",
+"note": {
+"en": "Needs Canon's free UFR II / UFRII LT Linux driver from Canon's support site, installed on the server first.",
+"hi": "पहले सर्वर पर Canon की साइट से मुफ़्त UFR II / UFRII LT Linux ड्राइवर डालना होगा।"
+}
+},
+{
+"id": "canon-imagerunner-2006n",
+"brand": "Canon",
+"name": "imageRUNNER 2006N / 2206N (A3)",
+"match": [
+"2006N",
+"2206N"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "Turn on AirPrint / IPP in the machine's network settings. If it is missing, use Canon's UFR II driver.",
+"hi": "मशीन की network settings में AirPrint / IPP चालू करें। वह न हो तो Canon का UFR II ड्राइवर लगाएँ।"
+}
+},
+{
+"id": "canon-imagerunner-2425",
+"brand": "Canon",
+"name": "imageRUNNER 2425 / 2625 / 2630 / 2925 (A3)",
+"match": [
+"2425",
+"2625",
+"2630",
+"2925",
+"2930"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": true,
+"conn": [
+"lan",
+"wifi"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "hp-laserjet-m1005-mfp",
+"brand": "HP",
+"name": "LaserJet M1005 MFP",
+"match": [
+"M1005"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "foo2zjs.*M1005",
+"pkg": "printer-driver-foo2zjs",
+"scan": "usb",
+"note": {
+"en": "The driver claims two-sided printing but this machine cannot do it: leave that box off.",
+"hi": "ड्राइवर दोनों तरफ़ छपाई का दावा करता है, पर मशीन में वह नहीं है। वह डिब्बा बंद रखें।"
+}
+},
+{
+"id": "hp-laserjet-1020",
+"brand": "HP",
+"name": "LaserJet 1020 / 1020 Plus",
+"match": [
+"LaserJet 1020"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "foo2zjs.*LaserJet_1020",
+"pkg": "printer-driver-foo2zjs",
+"scan": "none",
+"note": {
+"en": "Also needs a firmware file: run 'sudo getweb 1020' once if that command exists, otherwise use HPLIP with 'sudo hp-plugin'.",
+"hi": "इसे firmware file भी चाहिए: 'getweb' कमांड हो तो एक बार 'sudo getweb 1020' चलाएँ, नहीं तो HPLIP और 'sudo hp-plugin' लगाएँ।"
+}
+},
+{
+"id": "hp-laserjet-p1108",
+"brand": "HP",
+"name": "LaserJet P1108 / P1106",
+"match": [
+"p1108",
+"p1106"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "hpcups.*p1108.ppd",
+"pkg": "printer-driver-hpcups hplip",
+"scan": "none",
+"note": {
+"en": "Also run 'sudo hp-plugin' once (HP's closed plugin).",
+"hi": "एक बार 'sudo hp-plugin' भी चलाएँ (HP का अपना plugin)।"
+}
+},
+{
+"id": "hp-laserjet-m1136-mfp",
+"brand": "HP",
+"name": "LaserJet M1136 MFP",
+"match": [
+"m1136"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "hpcups.*m1136",
+"pkg": "printer-driver-hpcups hplip",
+"scan": "usb",
+"note": {
+"en": "Also run 'sudo hp-plugin' once (HP's closed plugin).",
+"hi": "एक बार 'sudo hp-plugin' भी चलाएँ (HP का अपना plugin)।"
+}
+},
+{
+"id": "hp-laserjet-pro-mfp-m126nw",
+"brand": "HP",
+"name": "LaserJet Pro MFP M126nw",
+"match": [
+"m126nw"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "debian",
+"grep": "hpcups.*m126nw",
+"pkg": "printer-driver-hpcups hplip",
+"scan": "usb",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "hp-laser-mfp-136w",
+"brand": "HP",
+"name": "Laser MFP 136w / 1188w / 138fnw",
+"match": [
+"136w",
+"136nw",
+"1188",
+"138fnw"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "hp-smart-tank-580",
+"brand": "HP",
+"name": "Smart Tank 580 / 585 / 589",
+"match": [
+"Smart Tank 58"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "brother-dcp-l2541dw",
+"brand": "Brother",
+"name": "DCP-L2541DW",
+"match": [
+"L2541DW"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": true,
+"adf": true,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "wsd",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "brother-dcp-b7500d",
+"brand": "Brother",
+"name": "DCP-B7500D",
+"match": [
+"B7500D"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": true,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "debian",
+"grep": "B7500D",
+"pkg": "printer-driver-brlaser",
+"scan": "maker",
+"note": {
+"en": "Scanning needs Brother's own brscan4 driver.",
+"hi": "स्कैन के लिए Brother का अपना brscan4 ड्राइवर चाहिए।"
+}
+},
+{
+"id": "brother-hl-l2321d",
+"brand": "Brother",
+"name": "HL-L2321D",
+"match": [
+"L2321D"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": true,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "maker",
+"grep": "L2320D",
+"pkg": "printer-driver-brlaser",
+"scan": "none",
+"note": {
+"en": "These commands use the HL-L2320D driver (same family, not tested on this one).",
+"hi": "ये कमांड HL-L2320D का ड्राइवर लगाती हैं (एक ही परिवार, इस मॉडल पर जाँचा नहीं)।"
+}
+},
+{
+"id": "brother-hl-l2351dw",
+"brand": "Brother",
+"name": "HL-L2351DW / HL-L2361DN / HL-L2440DW",
+"match": [
+"L2351DW",
+"L2361DN",
+"L2440DW"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": true,
+"adf": false,
+"conn": [
+"wifi",
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "none",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "brother-dcp-t520w",
+"brand": "Brother",
+"name": "DCP-T520W / T525W / T820DW",
+"match": [
+"T520W",
+"T525W",
+"T820DW"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "brother-dcp-t420w",
+"brand": "Brother",
+"name": "DCP-T420W / T426W",
+"match": [
+"T420W",
+"T426W"
+],
+"kind": "ink",
+"color": true,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "maker",
+"grep": "Brother.*T42",
+"pkg": "",
+"scan": "maker",
+"note": {
+"en": "Not on the AirPrint list. Install Brother's Linux printer and brscan4 drivers from its support site first.",
+"hi": "यह AirPrint सूची में नहीं है। पहले Brother की साइट से Linux प्रिंटर और brscan4 ड्राइवर डालें।"
+}
+},
+{
+"id": "kyocera-ecosys-m2040dn",
+"brand": "Kyocera",
+"name": "ECOSYS M2040dn / M2540dn",
+"match": [
+"M2040dn",
+"M2540dn"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": true,
+"adf": true,
+"conn": [
+"lan",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "kyocera-taskalfa-mz3200i",
+"brand": "Kyocera",
+"name": "TASKalfa MZ3200i / 3212i (A3)",
+"match": [
+"MZ3200i",
+"3212i"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": false,
+"conn": [
+"lan"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "kyocera-taskalfa-2020",
+"brand": "Kyocera",
+"name": "TASKalfa 2020 / 2021 / 2201 / 2321 (A3)",
+"match": [
+"TASKalfa 2020",
+"TASKalfa 2021",
+"TASKalfa 2201",
+"TASKalfa 2321"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb",
+"lan"
+],
+"how": "maker",
+"grep": "TASKalfa.2020",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "Not on the AirPrint list. Needs Kyocera's Linux driver and usually an optional network card.",
+"hi": "यह AirPrint सूची में नहीं है। Kyocera का Linux ड्राइवर और अक्सर अलग से network card चाहिए।"
+}
+},
+{
+"id": "ricoh-m-2701",
+"brand": "Ricoh",
+"name": "M 2701 / IM 2702 (A3)",
+"match": [
+"M 2701",
+"IM 2702"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": false,
+"conn": [
+"lan",
+"wifi"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "ricoh-im-2500",
+"brand": "Ricoh",
+"name": "IM 2500 / IM C2500 (A3)",
+"match": [
+"IM 2500",
+"IM C2500"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": false,
+"conn": [
+"lan"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "ricoh-mp-2014",
+"brand": "Ricoh",
+"name": "MP 2014 / MP 2014AD (A3)",
+"match": [
+"MP 2014"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": false,
+"adf": false,
+"conn": [
+"usb"
+],
+"how": "hard",
+"grep": "",
+"pkg": "",
+"scan": "none",
+"note": {
+"en": "Not found in any driver list we checked. Ask the dealer for a Linux/PCL driver before planning around it.",
+"hi": "जाँची गई किसी ड्राइवर सूची में नहीं मिला। भरोसा करने से पहले डीलर से Linux/PCL ड्राइवर पूछ लें।"
+}
+},
+{
+"id": "konica-minolta-bizhub-227",
+"brand": "Konica Minolta",
+"name": "bizhub 227 / 287 / 300i / 306i (A3)",
+"match": [
+"bizhub 227",
+"bizhub 287",
+"bizhub 300i",
+"bizhub 306i"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": false,
+"conn": [
+"lan"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "xerox-workcentre-3025",
+"brand": "Xerox",
+"name": "WorkCentre 3025 / B205",
+"match": [
+"WorkCentre 3025",
+"B205"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "wsd",
+"note": {
+"en": "WorkCentre 3025 scans over WSD; switch WSD on in its web page.",
+"hi": "WorkCentre 3025 WSD से स्कैन करता है; उसके वेब पेज में WSD चालू करें।"
+}
+},
+{
+"id": "sharp-bp-m2523r",
+"brand": "Sharp",
+"name": "BP-M2523R / BP-M2823R (A3)",
+"match": [
+"BP-M2523R",
+"BP-M2823R"
+],
+"kind": "copier",
+"color": false,
+"a3": true,
+"duplex": true,
+"adf": false,
+"conn": [
+"lan"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "check",
+"note": {
+"en": "",
+"hi": ""
+}
+},
+{
+"id": "pantum-p2500w",
+"brand": "Pantum",
+"name": "P2500W / M6500W / M6518NW",
+"match": [
+"P2500W",
+"M6500W",
+"M6518NW"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "escl",
+"note": {
+"en": "P2500W only prints.",
+"hi": "P2500W सिर्फ़ छापता है।"
+}
+},
+{
+"id": "samsung-xpress-m2070w",
+"brand": "Samsung",
+"name": "Xpress M2070W / M2070FW",
+"match": [
+"M2070"
+],
+"kind": "laser",
+"color": false,
+"a3": false,
+"duplex": false,
+"adf": false,
+"conn": [
+"wifi",
+"usb"
+],
+"how": "ipp",
+"grep": "",
+"pkg": "",
+"scan": "wsd",
+"note": {
+"en": "",
+"hi": ""
+}
+}
+]

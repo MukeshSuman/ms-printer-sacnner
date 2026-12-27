@@ -127,6 +127,11 @@ def is_landscape(page: pikepdf.Page) -> bool:
     return w > h
 
 
+def short_edge(src: Path, page: int, flip: str) -> bool:
+    with pikepdf.open(src) as doc:
+        return rotate_back_needed(is_landscape(doc.pages[page - 1]), flip)
+
+
 def duplex_split(src: Path, pages: list[int], flip: str, front: Path, back: Path) -> None:
     """Split the selected pages into a front-side PDF and a back-side PDF for manual duplex.
 

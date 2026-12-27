@@ -88,6 +88,13 @@ def _record(job: str, uid: str, title: str, color: bool, pages: str) -> None:
                                                len(pages.split(","))))
 
 
+def _printer(color: bool) -> dict:
+    p = cups.config()["color" if color else "bw"]
+    if not p["queue"]:
+        raise HTTPException(400, "Is mode ke liye koi printer nahi chuna gaya (Settings > Printer)")
+    return p
+
+
 def _send(file: Path, color: bool, title: str) -> str:
     try:
         return cups.submit(file, color, 1, "", "auto", True, title)
@@ -140,6 +147,7 @@ def duplex_start(uid: str, color: bool = Form(False), pages: str = Form(""), fli
                  dark: int = Form(0)):
     """Print the front sides now; the back sides wait until the user has reloaded the paper."""
     d = _dir(uid)
+    _printer(color)
     meta = json.loads((d / "meta.json").read_text())
     tag = uuid.uuid4().hex[:8]
     front, back = d / f"front-{tag}.pdf", d / f"back-{tag}.pdf"
@@ -188,20 +196,29 @@ def preview(uid: str, n: int, gray: bool = False, dpi: int = 80, dark: int = 0):
 @router.post("/{uid}/submit")
 def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: str = Form(""),
            orientation: str = Form("auto"), fit: bool = Form(True), dark: int = Form(0),
-           reverse: bool = Form(True)):
+           reverse: bool | None = Form(None), sides: str = Form(""), media: str = Form("A4")):
+    """reverse: None = whatever leaves page 1 on top. sides: '' | 'book' | 'calendar' (printer's own duplex)."""
     d = _dir(uid)
+    printer = _printer(color)
     meta = json.loads((d / "meta.json").read_text())
     if not 1 <= copies <= 50:
         raise HTTPException(400, "copies 1 se 50 ke beech")
     if orientation not in ("auto", "portrait", "landscape"):
         raise HTTPException(400, "bad orientation")
+    if media not in cups.MEDIA:
+        raise HTTPException(400, "bad paper size")
+    if sides not in ("", "book", "calendar") or (sides and not printer["auto_duplex"]):
+        raise HTTPException(400, "Ye printer apne aap dono taraf nahi chhapta")
     try:
         sel = pdf.parse_range(pages, meta["pages"])
     except ValueError as e:
         raise HTTPException(400, str(e))
     pages_arg = pages.replace(" ", "") if pages.strip() else ""
-    # The printer drops sheets face-up, so printing the last page first leaves page 1 on top.
-    order = sel[::-1] if reverse and len(sel) > 1 else sel
+    # A face-up printer needs the last page first to leave page 1 on top; a face-down one does not.
+    # Never reverse the printer's own duplex: it would swap fronts and backs.
+    if reverse is None:
+        reverse = printer["face_up"]
+    order = sel[::-1] if reverse and len(sel) > 1 and not sides else sel
     file, lp_pages = d / "doc.pdf", pages_arg
     if (dark > 0 and not color) or order != sel:
         file, lp_pages = d / f"job-{uuid.uuid4().hex[:8]}.pdf", ""  # holds only the chosen pages, in print order
@@ -212,8 +229,14 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
                 pdf.select_pages(d / "doc.pdf", order, file)
         except ValueError as e:
             raise HTTPException(400, str(e))
+    edge = ""
+    if sides:
+        short = pdf.short_edge(d / "doc.pdf", sel[0], sides) if orientation == "auto" else \
+            pdf.rotate_back_needed(orientation == "landscape", sides)
+        edge = "two-sided-short-edge" if short else "two-sided-long-edge"
+    sheets = ((len(sel) + 1) // 2 if sides else len(sel)) * copies
     try:
-        job = cups.submit(file, color, copies, lp_pages, orientation, fit, meta["name"])
+        job = cups.submit(file, color, copies, lp_pages, orientation, fit, meta["name"], edge, media)
     except RuntimeError as e:
         history.failed(file.parent.name, str(e))
         raise HTTPException(502, f"Print nahi ho paya: {e}")
@@ -221,8 +244,8 @@ def submit(uid: str, color: bool = Form(False), copies: int = Form(1), pages: st
         c.execute("INSERT INTO print_jobs(cups_job,upload_id,title,color,copies,pages,options,total)"
                   " VALUES(?,?,?,?,?,?,?,?)",
                   (job, uid, meta["name"], int(color), copies, pages_arg,
-                   json.dumps({"orientation": orientation, "fit": fit}), len(sel) * copies))
-    return {"job": job, "sheets": len(sel) * copies}
+                   json.dumps({"orientation": orientation, "fit": fit, "sides": sides, "media": media}), sheets))
+    return {"job": job, "sheets": sheets}
 
 
 def _own(job: str):
@@ -231,25 +254,26 @@ def _own(job: str):
             raise HTTPException(404, "not an app job")
 
 
-def _per_page(color: bool) -> float:
+def _per_page(color: bool, queue: str) -> float:
     """Seconds per sheet learned from this printer's finished jobs (default until we have some)."""
     with conn() as c:
         rows = c.execute("SELECT seconds*1.0/total FROM print_jobs WHERE color=? AND seconds>0 AND total>0"
-                         " ORDER BY id DESC LIMIT 8", (int(color),)).fetchall()
+                         " AND substr(cups_job,1,?)=? ORDER BY id DESC LIMIT 8",
+                         (int(color), len(queue) + 1, queue + "-")).fetchall()
     return sum(r[0] for r in rows) / len(rows) if rows else (35.0 if color else 20.0)
 
 
 @router.get("/job/{job}")
 def job_status(job: str):
     _own(job)
-    color = "COLOR" in job
+    queue = job.rpartition("-")[0]
     info = cups.job_info(job)
     with conn() as c:
-        row = c.execute("SELECT id,total,seconds FROM print_jobs WHERE cups_job=? ORDER BY id DESC", (job,)).fetchone()
+        row = c.execute("SELECT id,color,total,seconds FROM print_jobs WHERE cups_job=? ORDER BY id DESC", (job,)).fetchone()
         if info["state"] == "completed" and not row["seconds"] and info["finished"] > info["started"] > 0:
             c.execute("UPDATE print_jobs SET seconds=? WHERE id=?", (info["finished"] - info["started"], row["id"]))
-    return {"job": job, "state": info["state"], "printer": cups.printer_state(color),
-            "progress": cups.progress(info, row["total"] or 1, _per_page(color), time.time())}
+    return {"job": job, "state": info["state"], "printer": cups.printer_state(queue=queue),
+            "progress": cups.progress(info, row["total"] or 1, _per_page(bool(row["color"]), queue), time.time())}
 
 
 @router.delete("/job/{job}")

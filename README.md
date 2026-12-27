@@ -12,6 +12,7 @@ printer from any phone, tablet or computer. Runs as one Docker container next to
 - Scan with options read from the scanner, one-tap presets, crop, multi-page PDF, "save & print" copy.
 - Library with search, download, print again, soft delete (Trash) and restore.
 - Password login (optional), English + Hindi, light/dark, add-to-home-screen.
+- Works with any CUPS printer; guided setup for common models ([docs/printers.md](docs/printers.md)).
 
 ## Quick start
 1. Prepare the host: [docs/host-setup.md](docs/host-setup.md)
